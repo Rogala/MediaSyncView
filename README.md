@@ -175,6 +175,9 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 
 ### Key Updates:
 
+**03.12.2026 — v3.0.1**
+* Generation info and Record buttons now have their own colors (indigo / red).
+
 **03.12.2026 — v3.0**
 * **Generation info (I):** prompt, negative prompt, seed, steps, CFG, sampler, scheduler, model, LoRA, size from Automatic1111 / Forge / ComfyUI PNGs, side by side, with differences highlighted; click to copy.
 * **Difference mode:** amplify ×1–×20 and heatmap.
