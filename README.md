@@ -13,7 +13,7 @@ Based on [MediaSyncer by WhatDreamsCost](https://github.com/WhatDreamsCost/Media
 Drop multiple images or videos into the window. Everything stays in sync — playback, scrubbing, zoom, and pan apply to all files at once. Useful for comparing AI model outputs, render iterations, or video takes side by side.
 
 - Synchronized playback and frame-stepping across all loaded videos
-- Synchronized zoom and pan — zoom in on one detail, all files follow
+- Synchronized zoom and pan — zoom in on one detail, all files follow (zoom follows the cursor; files of different resolutions stay aligned)
 - Split View for two-file comparison with a draggable divider
 - Difference mode — highlights pixel differences between two files
 - Tile comparison — 2×2 / 3×3 / 4×4 checkerboard of two files; hover a tile to peek at the other one
@@ -23,7 +23,8 @@ Drop multiple images or videos into the window. Everything stays in sync — pla
 - Focus mode — middle-click a file to expand it to the full canvas
 - Grid layout from 1 to 4 rows or automatic, up to 32 files at once; drag files to reorder
 - Playback speed control (0.1× to 2×), looping, global and per-video mute
-- Automatic FPS detection for the first loaded video
+- File details on hover — resolution, megapixels, file size, format; duration and FPS for videos
+- Automatic FPS: read exactly from MP4/MOV headers, otherwise measured during playback
 - Offline-capable — `p5.min.js` is included in the repository
 - Dark and light themes
 - UI language auto-detected from browser settings (9 languages)
@@ -153,6 +154,12 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 ---
 
 ### Key Updates:
+
+**03.12.2026 — v2.2**
+* **Zoom follows the cursor** in every grid cell and in Split View; pan stays consistent across files of different resolutions.
+* **File details on hover:** resolution, megapixels, size and format; duration and FPS for videos (localized in all 9 languages).
+* **Exact FPS from MP4/MOV** headers, with playback-based measurement as a fallback; the FPS field accepts fractional values (23.976, 29.97…).
+* Based on ideas and code from [PR #1](https://github.com/Rogala/MediaSyncView/pull/1) by [Pablo Gil](https://github.com/pgilfernandez) — thank you!
 
 **03.12.2026 — v2.1.1**
 * Tile comparison is now a true checkerboard for 2×2 and 4×4 grids (was vertical stripes).

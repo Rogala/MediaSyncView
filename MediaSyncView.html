@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- MediaSyncView v2.1.1 · https://github.com/Rogala/MediaSyncView -->
+<!-- MediaSyncView v2.2 · https://github.com/Rogala/MediaSyncView -->
 <!-- Based on MediaSyncer by WhatDreamsCost, GPL-3.0 · https://github.com/WhatDreamsCost/MediaSyncer -->
 <title>MediaSyncView</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -169,7 +169,7 @@ body.panel-hidden #fs-hint{opacity:1}
     <div class="sep"></div>
     <div class="pg">
       <label class="lbl" data-i18n="fps">FPS</label>
-      <input type="number" id="fps-input" class="num-input" min="1" value="24" style="width:50px">
+      <input type="number" id="fps-input" class="num-input" min="1" step="any" value="24" style="width:64px">
       <div id="frame-counter">0 / 0</div>
     </div>
     <input type="range" id="seek-slider" min="0" max="1000" value="0" disabled>
@@ -227,27 +227,27 @@ body.panel-hidden #fs-hint{opacity:1}
 </div>
 <script>
 // === APP IDENTITY ===
-const APP_NAME='MediaSyncView',APP_VERSION='v2.1.1',APP_FOOT='Based on MediaSyncer by WhatDreamsCost, GPL-3.0';
+const APP_NAME='MediaSyncView',APP_VERSION='v2.2',APP_FOOT='Based on MediaSyncer by WhatDreamsCost, GPL-3.0';
 
 // === I18N ===
 const I18N={
-  en:{play:'Play',pause:'Pause',import:'Open',rows:'Rows',fps:'FPS',speed:'Speed',zoom:'Zoom',loop:'Loop',clear:'Clear all',panel:'Panel',theme:'Theme',help:'Help',split:'Split View',mute:'Mute all',diff:'Difference',tile:'Tile',annot:'Annotate',export_view:'Save screen',loupe:'Loupe',tile_grid:'Grid',diff_amp:'Amplify',annot_color:'Color',annot_size:'Size',annot_clear:'Clear drawing',row1:'Row 1',row2:'Row 2',row3:'Row 3',row4:'Row 4',fullscreen:'Fullscreen',toggle_panel:'Toggle panel',play_pause:'Play / Pause',frame_step:'Frame step',zoom_tip:'Zoom (scroll)',focus_media:'Focus on media',exit_focus:'Exit focus',k_playback:'Playback',k_view:'View',k_other:'Other',k_new:'New features',k_space:'Space',k_scroll:'Scroll',k_middle:'Middle click',open:'Open',save_screen:'Save screen',dragdrop:'Drag & Drop or click to import media',fs_hint:'F — exit fullscreen',help_title:'Shortcuts',t_loop:'Loop (6)',t_prev:'Prev frame',t_next:'Next frame',t_split:'Split View (9)',t_mute:'Mute all (0)',t_theme:'Theme (T)',t_help:'Help (H)',t_clear:'Clear all (5)',t_speed:'Speed (7)',t_loupe:'Loupe (8)',t_panel:'Panel (P)',t_diff:'Difference (D)',t_tile:'Tile comparison (Q)',t_annot:'Annotate (A)',t_export:'Save screen (S)',t_open:'Open (O)',esc_exit:'Esc to exit',
+  en:{play:'Play',pause:'Pause',import:'Open',rows:'Rows',fps:'FPS',speed:'Speed',zoom:'Zoom',loop:'Loop',clear:'Clear all',panel:'Panel',theme:'Theme',help:'Help',split:'Split View',mute:'Mute all',diff:'Difference',tile:'Tile',annot:'Annotate',export_view:'Save screen',loupe:'Loupe',tile_grid:'Grid',diff_amp:'Amplify',annot_color:'Color',annot_size:'Size',annot_clear:'Clear drawing',row1:'Row 1',row2:'Row 2',row3:'Row 3',row4:'Row 4',fullscreen:'Fullscreen',toggle_panel:'Toggle panel',play_pause:'Play / Pause',frame_step:'Frame step',zoom_tip:'Zoom (scroll)',focus_media:'Focus on media',exit_focus:'Exit focus',k_playback:'Playback',k_view:'View',k_other:'Other',k_new:'New features',k_space:'Space',k_scroll:'Scroll',k_middle:'Middle click',open:'Open',save_screen:'Save screen',dragdrop:'Drag & Drop or click to import media',fs_hint:'F — exit fullscreen',help_title:'Shortcuts',t_loop:'Loop (6)',t_prev:'Prev frame',t_next:'Next frame',t_split:'Split View (9)',t_mute:'Mute all (0)',t_theme:'Theme (T)',t_help:'Help (H)',t_clear:'Clear all (5)',t_speed:'Speed (7)',t_loupe:'Loupe (8)',t_panel:'Panel (P)',t_diff:'Difference (D)',t_tile:'Tile comparison (Q)',t_annot:'Annotate (A)',t_export:'Save screen (S)',t_open:'Open (O)',esc_exit:'Esc to exit',info_duration:'Duration',info_fps_play:'play to detect',
     keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  de:{play:'Abspielen',pause:'Pause',import:'Öffnen',rows:'Zeilen',fps:'FPS',speed:'Geschw.',zoom:'Zoom',loop:'Wiederholen',clear:'Alles löschen',panel:'Panel',theme:'Design',help:'Hilfe',split:'Geteilte Ansicht',mute:'Stummschalten',diff:'Differenz',tile:'Kacheln',annot:'Zeichnen',export_view:'Bildschirm speichern',loupe:'Lupe',tile_grid:'Raster',diff_amp:'Verstärken',annot_color:'Farbe',annot_size:'Größe',annot_clear:'Zeichnung löschen',row1:'Zeile 1',row2:'Zeile 2',row3:'Zeile 3',row4:'Zeile 4',fullscreen:'Vollbild',toggle_panel:'Panel ein/aus',play_pause:'Abspielen / Pause',frame_step:'Bild für Bild',zoom_tip:'Zoom (Mausrad)',focus_media:'Fokus auf Medium',exit_focus:'Fokus beenden',k_playback:'Wiedergabe',k_view:'Ansicht',k_other:'Sonstiges',k_new:'Neue Funktionen',k_space:'Leertaste',k_scroll:'Mausrad',k_middle:'Mittlere Maustaste',open:'Öffnen',save_screen:'Bildschirm speichern',dragdrop:'Medien hierher ziehen oder klicken',fs_hint:'F — Vollbild beenden',help_title:'Tastenkürzel',t_loop:'Wiederholen (6)',t_prev:'Vorheriges Bild',t_next:'Nächstes Bild',t_split:'Geteilte Ansicht (9)',t_mute:'Alle stummschalten (0)',t_theme:'Design (T)',t_help:'Hilfe (H)',t_clear:'Alles löschen (5)',t_speed:'Geschwindigkeit (7)',t_loupe:'Lupe (8)',t_panel:'Panel (P)',t_diff:'Differenzmodus (D)',t_tile:'Kachelvergleich (Q)',t_annot:'Zeichnen (A)',t_export:'Bildschirm speichern (S)',t_open:'Öffnen (O)',esc_exit:'Esc zum Beenden',
+  de:{play:'Abspielen',pause:'Pause',import:'Öffnen',rows:'Zeilen',fps:'FPS',speed:'Geschw.',zoom:'Zoom',loop:'Wiederholen',clear:'Alles löschen',panel:'Panel',theme:'Design',help:'Hilfe',split:'Geteilte Ansicht',mute:'Stummschalten',diff:'Differenz',tile:'Kacheln',annot:'Zeichnen',export_view:'Bildschirm speichern',loupe:'Lupe',tile_grid:'Raster',diff_amp:'Verstärken',annot_color:'Farbe',annot_size:'Größe',annot_clear:'Zeichnung löschen',row1:'Zeile 1',row2:'Zeile 2',row3:'Zeile 3',row4:'Zeile 4',fullscreen:'Vollbild',toggle_panel:'Panel ein/aus',play_pause:'Abspielen / Pause',frame_step:'Bild für Bild',zoom_tip:'Zoom (Mausrad)',focus_media:'Fokus auf Medium',exit_focus:'Fokus beenden',k_playback:'Wiedergabe',k_view:'Ansicht',k_other:'Sonstiges',k_new:'Neue Funktionen',k_space:'Leertaste',k_scroll:'Mausrad',k_middle:'Mittlere Maustaste',open:'Öffnen',save_screen:'Bildschirm speichern',dragdrop:'Medien hierher ziehen oder klicken',fs_hint:'F — Vollbild beenden',help_title:'Tastenkürzel',t_loop:'Wiederholen (6)',t_prev:'Vorheriges Bild',t_next:'Nächstes Bild',t_split:'Geteilte Ansicht (9)',t_mute:'Alle stummschalten (0)',t_theme:'Design (T)',t_help:'Hilfe (H)',t_clear:'Alles löschen (5)',t_speed:'Geschwindigkeit (7)',t_loupe:'Lupe (8)',t_panel:'Panel (P)',t_diff:'Differenzmodus (D)',t_tile:'Kachelvergleich (Q)',t_annot:'Zeichnen (A)',t_export:'Bildschirm speichern (S)',t_open:'Öffnen (O)',esc_exit:'Esc zum Beenden',info_duration:'Dauer',info_fps_play:'zum Erkennen abspielen',
     keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  fr:{play:'Lire',pause:'Pause',import:'Ouvrir',rows:'Lignes',fps:'FPS',speed:'Vitesse',zoom:'Zoom',loop:'Boucle',clear:'Tout effacer',panel:'Panneau',theme:'Thème',help:'Aide',split:'Vue partagée',mute:'Couper le son',diff:'Différence',tile:'Mosaïque',annot:'Annoter',export_view:'Sauvegarder l\'écran',loupe:'Loupe',tile_grid:'Grille',diff_amp:'Amplifier',annot_color:'Couleur',annot_size:'Taille',annot_clear:'Effacer dessin',row1:'Ligne 1',row2:'Ligne 2',row3:'Ligne 3',row4:'Ligne 4',fullscreen:'Plein écran',toggle_panel:'Afficher/masquer le panneau',play_pause:'Lecture / Pause',frame_step:'Image par image',zoom_tip:'Zoom (molette)',focus_media:'Focus sur le média',exit_focus:'Quitter le focus',k_playback:'Lecture',k_view:'Affichage',k_other:'Autre',k_new:'Nouveautés',k_space:'Espace',k_scroll:'Molette',k_middle:'Clic central',open:'Ouvrir',save_screen:'Sauvegarder l\'écran',dragdrop:'Glisser-déposer ou cliquer pour importer',fs_hint:'F — quitter le plein écran',help_title:'Raccourcis',t_loop:'Boucle (6)',t_prev:'Image préc.',t_next:'Image suiv.',t_split:'Vue partagée (9)',t_mute:'Couper le son (0)',t_theme:'Thème (T)',t_help:'Aide (H)',t_clear:'Tout effacer (5)',t_speed:'Vitesse (7)',t_loupe:'Loupe (8)',t_panel:'Panneau (P)',t_diff:'Mode différence (D)',t_tile:'Comparaison en mosaïque (Q)',t_annot:'Annoter (A)',t_export:'Sauvegarder l\'écran (S)',t_open:'Ouvrir (O)',esc_exit:'Échap pour quitter',
+  fr:{play:'Lire',pause:'Pause',import:'Ouvrir',rows:'Lignes',fps:'FPS',speed:'Vitesse',zoom:'Zoom',loop:'Boucle',clear:'Tout effacer',panel:'Panneau',theme:'Thème',help:'Aide',split:'Vue partagée',mute:'Couper le son',diff:'Différence',tile:'Mosaïque',annot:'Annoter',export_view:'Sauvegarder l\'écran',loupe:'Loupe',tile_grid:'Grille',diff_amp:'Amplifier',annot_color:'Couleur',annot_size:'Taille',annot_clear:'Effacer dessin',row1:'Ligne 1',row2:'Ligne 2',row3:'Ligne 3',row4:'Ligne 4',fullscreen:'Plein écran',toggle_panel:'Afficher/masquer le panneau',play_pause:'Lecture / Pause',frame_step:'Image par image',zoom_tip:'Zoom (molette)',focus_media:'Focus sur le média',exit_focus:'Quitter le focus',k_playback:'Lecture',k_view:'Affichage',k_other:'Autre',k_new:'Nouveautés',k_space:'Espace',k_scroll:'Molette',k_middle:'Clic central',open:'Ouvrir',save_screen:'Sauvegarder l\'écran',dragdrop:'Glisser-déposer ou cliquer pour importer',fs_hint:'F — quitter le plein écran',help_title:'Raccourcis',t_loop:'Boucle (6)',t_prev:'Image préc.',t_next:'Image suiv.',t_split:'Vue partagée (9)',t_mute:'Couper le son (0)',t_theme:'Thème (T)',t_help:'Aide (H)',t_clear:'Tout effacer (5)',t_speed:'Vitesse (7)',t_loupe:'Loupe (8)',t_panel:'Panneau (P)',t_diff:'Mode différence (D)',t_tile:'Comparaison en mosaïque (Q)',t_annot:'Annoter (A)',t_export:'Sauvegarder l\'écran (S)',t_open:'Ouvrir (O)',esc_exit:'Échap pour quitter',info_duration:'Durée',info_fps_play:'lire pour détecter',
     keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  es:{play:'Reproducir',pause:'Pausa',import:'Abrir',rows:'Filas',fps:'FPS',speed:'Velocidad',zoom:'Zoom',loop:'Bucle',clear:'Borrar todo',panel:'Panel',theme:'Tema',help:'Ayuda',split:'Vista dividida',mute:'Silenciar',diff:'Diferencia',tile:'Mosaico',annot:'Anotar',export_view:'Guardar pantalla',loupe:'Lupa',tile_grid:'Cuadrícula',diff_amp:'Amplificar',annot_color:'Color',annot_size:'Tamaño',annot_clear:'Borrar dibujo',row1:'Fila 1',row2:'Fila 2',row3:'Fila 3',row4:'Fila 4',fullscreen:'Pantalla completa',toggle_panel:'Mostrar/ocultar panel',play_pause:'Reproducir / Pausa',frame_step:'Fotograma a fotograma',zoom_tip:'Zoom (rueda)',focus_media:'Enfocar archivo',exit_focus:'Salir del foco',k_playback:'Reproducción',k_view:'Vista',k_other:'Otro',k_new:'Novedades',k_space:'Espacio',k_scroll:'Rueda',k_middle:'Clic central',open:'Abrir',save_screen:'Guardar pantalla',dragdrop:'Arrastra o haz clic para importar',fs_hint:'F — salir de pantalla completa',help_title:'Atajos',t_loop:'Bucle (6)',t_prev:'Fotograma ant.',t_next:'Fotograma sig.',t_split:'Vista dividida (9)',t_mute:'Silenciar todo (0)',t_theme:'Tema (T)',t_help:'Ayuda (H)',t_clear:'Borrar todo (5)',t_speed:'Velocidad (7)',t_loupe:'Lupa (8)',t_panel:'Panel (P)',t_diff:'Modo diferencia (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Anotar (A)',t_export:'Guardar pantalla (S)',t_open:'Abrir (O)',esc_exit:'Esc para salir',
+  es:{play:'Reproducir',pause:'Pausa',import:'Abrir',rows:'Filas',fps:'FPS',speed:'Velocidad',zoom:'Zoom',loop:'Bucle',clear:'Borrar todo',panel:'Panel',theme:'Tema',help:'Ayuda',split:'Vista dividida',mute:'Silenciar',diff:'Diferencia',tile:'Mosaico',annot:'Anotar',export_view:'Guardar pantalla',loupe:'Lupa',tile_grid:'Cuadrícula',diff_amp:'Amplificar',annot_color:'Color',annot_size:'Tamaño',annot_clear:'Borrar dibujo',row1:'Fila 1',row2:'Fila 2',row3:'Fila 3',row4:'Fila 4',fullscreen:'Pantalla completa',toggle_panel:'Mostrar/ocultar panel',play_pause:'Reproducir / Pausa',frame_step:'Fotograma a fotograma',zoom_tip:'Zoom (rueda)',focus_media:'Enfocar archivo',exit_focus:'Salir del foco',k_playback:'Reproducción',k_view:'Vista',k_other:'Otro',k_new:'Novedades',k_space:'Espacio',k_scroll:'Rueda',k_middle:'Clic central',open:'Abrir',save_screen:'Guardar pantalla',dragdrop:'Arrastra o haz clic para importar',fs_hint:'F — salir de pantalla completa',help_title:'Atajos',t_loop:'Bucle (6)',t_prev:'Fotograma ant.',t_next:'Fotograma sig.',t_split:'Vista dividida (9)',t_mute:'Silenciar todo (0)',t_theme:'Tema (T)',t_help:'Ayuda (H)',t_clear:'Borrar todo (5)',t_speed:'Velocidad (7)',t_loupe:'Lupa (8)',t_panel:'Panel (P)',t_diff:'Modo diferencia (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Anotar (A)',t_export:'Guardar pantalla (S)',t_open:'Abrir (O)',esc_exit:'Esc para salir',info_duration:'Duración',info_fps_play:'reproducir para detectar',
     keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  it:{play:'Riproduci',pause:'Pausa',import:'Apri',rows:'Righe',fps:'FPS',speed:'Velocità',zoom:'Zoom',loop:'Ripeti',clear:'Cancella tutto',panel:'Pannello',theme:'Tema',help:'Aiuto',split:'Vista divisa',mute:'Silenzia',diff:'Differenza',tile:'Mosaico',annot:'Annota',export_view:'Salva schermata',loupe:'Lente',tile_grid:'Griglia',diff_amp:'Amplifica',annot_color:'Colore',annot_size:'Dimensione',annot_clear:'Cancella disegno',row1:'Riga 1',row2:'Riga 2',row3:'Riga 3',row4:'Riga 4',fullscreen:'Schermo intero',toggle_panel:'Mostra/nascondi pannello',play_pause:'Riproduci / Pausa',frame_step:'Fotogramma per fotogramma',zoom_tip:'Zoom (rotella)',focus_media:'Focus sul media',exit_focus:'Esci dal focus',k_playback:'Riproduzione',k_view:'Vista',k_other:'Altro',k_new:'Novità',k_space:'Spazio',k_scroll:'Rotella',k_middle:'Clic centrale',open:'Apri',save_screen:'Salva schermata',dragdrop:'Trascina o clicca per importare',fs_hint:'F — esci dallo schermo intero',help_title:'Scorciatoie',t_loop:'Ripeti (6)',t_prev:'Fotogr. prec.',t_next:'Fotogr. succ.',t_split:'Vista divisa (9)',t_mute:'Silenzia tutto (0)',t_theme:'Tema (T)',t_help:'Aiuto (H)',t_clear:'Cancella tutto (5)',t_speed:'Velocità (7)',t_loupe:'Lente (8)',t_panel:'Pannello (P)',t_diff:'Modalità differenza (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Annota (A)',t_export:'Salva schermata (S)',t_open:'Apri (O)',esc_exit:'Esc per uscire',
+  it:{play:'Riproduci',pause:'Pausa',import:'Apri',rows:'Righe',fps:'FPS',speed:'Velocità',zoom:'Zoom',loop:'Ripeti',clear:'Cancella tutto',panel:'Pannello',theme:'Tema',help:'Aiuto',split:'Vista divisa',mute:'Silenzia',diff:'Differenza',tile:'Mosaico',annot:'Annota',export_view:'Salva schermata',loupe:'Lente',tile_grid:'Griglia',diff_amp:'Amplifica',annot_color:'Colore',annot_size:'Dimensione',annot_clear:'Cancella disegno',row1:'Riga 1',row2:'Riga 2',row3:'Riga 3',row4:'Riga 4',fullscreen:'Schermo intero',toggle_panel:'Mostra/nascondi pannello',play_pause:'Riproduci / Pausa',frame_step:'Fotogramma per fotogramma',zoom_tip:'Zoom (rotella)',focus_media:'Focus sul media',exit_focus:'Esci dal focus',k_playback:'Riproduzione',k_view:'Vista',k_other:'Altro',k_new:'Novità',k_space:'Spazio',k_scroll:'Rotella',k_middle:'Clic centrale',open:'Apri',save_screen:'Salva schermata',dragdrop:'Trascina o clicca per importare',fs_hint:'F — esci dallo schermo intero',help_title:'Scorciatoie',t_loop:'Ripeti (6)',t_prev:'Fotogr. prec.',t_next:'Fotogr. succ.',t_split:'Vista divisa (9)',t_mute:'Silenzia tutto (0)',t_theme:'Tema (T)',t_help:'Aiuto (H)',t_clear:'Cancella tutto (5)',t_speed:'Velocità (7)',t_loupe:'Lente (8)',t_panel:'Pannello (P)',t_diff:'Modalità differenza (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Annota (A)',t_export:'Salva schermata (S)',t_open:'Apri (O)',esc_exit:'Esc per uscire',info_duration:'Durata',info_fps_play:'riproduci per rilevare',
     keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  pt:{play:'Reproduzir',pause:'Pausa',import:'Abrir',rows:'Linhas',fps:'FPS',speed:'Veloc.',zoom:'Zoom',loop:'Loop',clear:'Limpar tudo',panel:'Painel',theme:'Tema',help:'Ajuda',split:'Tela dividida',mute:'Silenciar',diff:'Diferença',tile:'Mosaico',annot:'Anotar',export_view:'Salvar tela',loupe:'Lupa',tile_grid:'Grade',diff_amp:'Amplificar',annot_color:'Cor',annot_size:'Tamanho',annot_clear:'Limpar desenho',row1:'Linha 1',row2:'Linha 2',row3:'Linha 3',row4:'Linha 4',fullscreen:'Tela cheia',toggle_panel:'Mostrar/ocultar painel',play_pause:'Reproduzir / Pausa',frame_step:'Frame a frame',zoom_tip:'Zoom (roda do mouse)',focus_media:'Foco na mídia',exit_focus:'Sair do foco',k_playback:'Reprodução',k_view:'Visualização',k_other:'Outros',k_new:'Novidades',k_space:'Espaço',k_scroll:'Roda do mouse',k_middle:'Botão do meio',open:'Abrir',save_screen:'Salvar tela',dragdrop:'Arraste ou clique para importar mídia',fs_hint:'F — sair da tela cheia',help_title:'Atalhos',t_loop:'Loop (6)',t_prev:'Frame ant.',t_next:'Próx. frame',t_split:'Tela dividida (9)',t_mute:'Silenciar (0)',t_theme:'Tema (T)',t_help:'Ajuda (H)',t_clear:'Limpar tudo (5)',t_speed:'Velocidade (7)',t_loupe:'Lupa (8)',t_panel:'Painel (P)',t_diff:'Modo diferença (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Anotar (A)',t_export:'Salvar tela (S)',t_open:'Abrir (O)',esc_exit:'Esc para sair',
+  pt:{play:'Reproduzir',pause:'Pausa',import:'Abrir',rows:'Linhas',fps:'FPS',speed:'Veloc.',zoom:'Zoom',loop:'Loop',clear:'Limpar tudo',panel:'Painel',theme:'Tema',help:'Ajuda',split:'Tela dividida',mute:'Silenciar',diff:'Diferença',tile:'Mosaico',annot:'Anotar',export_view:'Salvar tela',loupe:'Lupa',tile_grid:'Grade',diff_amp:'Amplificar',annot_color:'Cor',annot_size:'Tamanho',annot_clear:'Limpar desenho',row1:'Linha 1',row2:'Linha 2',row3:'Linha 3',row4:'Linha 4',fullscreen:'Tela cheia',toggle_panel:'Mostrar/ocultar painel',play_pause:'Reproduzir / Pausa',frame_step:'Frame a frame',zoom_tip:'Zoom (roda do mouse)',focus_media:'Foco na mídia',exit_focus:'Sair do foco',k_playback:'Reprodução',k_view:'Visualização',k_other:'Outros',k_new:'Novidades',k_space:'Espaço',k_scroll:'Roda do mouse',k_middle:'Botão do meio',open:'Abrir',save_screen:'Salvar tela',dragdrop:'Arraste ou clique para importar mídia',fs_hint:'F — sair da tela cheia',help_title:'Atalhos',t_loop:'Loop (6)',t_prev:'Frame ant.',t_next:'Próx. frame',t_split:'Tela dividida (9)',t_mute:'Silenciar (0)',t_theme:'Tema (T)',t_help:'Ajuda (H)',t_clear:'Limpar tudo (5)',t_speed:'Velocidade (7)',t_loupe:'Lupa (8)',t_panel:'Painel (P)',t_diff:'Modo diferença (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Anotar (A)',t_export:'Salvar tela (S)',t_open:'Abrir (O)',esc_exit:'Esc para sair',info_duration:'Duração',info_fps_play:'reproduza para detectar',
     keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  zh:{play:'播放',pause:'暂停',import:'打开',rows:'行',fps:'帧率',speed:'速度',zoom:'缩放',loop:'循环',clear:'清除全部',panel:'面板',theme:'主题',help:'帮助',split:'分屏',mute:'静音',diff:'差异',tile:'拼贴',annot:'标注',export_view:'保存截图',loupe:'放大镜',tile_grid:'网格',diff_amp:'放大',annot_color:'颜色',annot_size:'大小',annot_clear:'清除绘图',row1:'第1行',row2:'第2行',row3:'第3行',row4:'第4行',fullscreen:'全屏',toggle_panel:'显示/隐藏面板',play_pause:'播放 / 暂停',frame_step:'逐帧',zoom_tip:'缩放（滚轮）',focus_media:'聚焦媒体',exit_focus:'退出聚焦',k_playback:'播放',k_view:'视图',k_other:'其他',k_new:'新功能',k_space:'空格',k_scroll:'滚轮',k_middle:'中键点击',open:'打开',save_screen:'保存截图',dragdrop:'拖放或点击导入媒体',fs_hint:'F — 退出全屏',help_title:'快捷键',t_loop:'循环 (6)',t_prev:'上一帧',t_next:'下一帧',t_split:'分屏 (9)',t_mute:'静音 (0)',t_theme:'主题 (T)',t_help:'帮助 (H)',t_clear:'清除全部 (5)',t_speed:'速度 (7)',t_loupe:'放大镜 (8)',t_panel:'面板 (P)',t_diff:'差异模式 (D)',t_tile:'拼贴比较 (Q)',t_annot:'标注 (A)',t_export:'保存截图 (S)',t_open:'打开 (O)',esc_exit:'按 Esc 退出',
+  zh:{play:'播放',pause:'暂停',import:'打开',rows:'行',fps:'帧率',speed:'速度',zoom:'缩放',loop:'循环',clear:'清除全部',panel:'面板',theme:'主题',help:'帮助',split:'分屏',mute:'静音',diff:'差异',tile:'拼贴',annot:'标注',export_view:'保存截图',loupe:'放大镜',tile_grid:'网格',diff_amp:'放大',annot_color:'颜色',annot_size:'大小',annot_clear:'清除绘图',row1:'第1行',row2:'第2行',row3:'第3行',row4:'第4行',fullscreen:'全屏',toggle_panel:'显示/隐藏面板',play_pause:'播放 / 暂停',frame_step:'逐帧',zoom_tip:'缩放（滚轮）',focus_media:'聚焦媒体',exit_focus:'退出聚焦',k_playback:'播放',k_view:'视图',k_other:'其他',k_new:'新功能',k_space:'空格',k_scroll:'滚轮',k_middle:'中键点击',open:'打开',save_screen:'保存截图',dragdrop:'拖放或点击导入媒体',fs_hint:'F — 退出全屏',help_title:'快捷键',t_loop:'循环 (6)',t_prev:'上一帧',t_next:'下一帧',t_split:'分屏 (9)',t_mute:'静音 (0)',t_theme:'主题 (T)',t_help:'帮助 (H)',t_clear:'清除全部 (5)',t_speed:'速度 (7)',t_loupe:'放大镜 (8)',t_panel:'面板 (P)',t_diff:'差异模式 (D)',t_tile:'拼贴比较 (Q)',t_annot:'标注 (A)',t_export:'保存截图 (S)',t_open:'打开 (O)',esc_exit:'按 Esc 退出',info_duration:'时长',info_fps_play:'播放以检测',
     keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  ja:{play:'再生',pause:'一時停止',import:'開く',rows:'行',fps:'FPS',speed:'速度',zoom:'ズーム',loop:'ループ',clear:'クリア',panel:'パネル',theme:'テーマ',help:'ヘルプ',split:'分割表示',mute:'ミュート',diff:'差分',tile:'タイル',annot:'注釈',export_view:'画面を保存',loupe:'ルーペ',tile_grid:'グリッド',diff_amp:'強調',annot_color:'色',annot_size:'サイズ',annot_clear:'描画を消去',row1:'1行',row2:'2行',row3:'3行',row4:'4行',fullscreen:'全画面',toggle_panel:'パネル表示切替',play_pause:'再生 / 一時停止',frame_step:'フレーム移動',zoom_tip:'ズーム（スクロール）',focus_media:'メディアにフォーカス',exit_focus:'フォーカス解除',k_playback:'再生',k_view:'表示',k_other:'その他',k_new:'新機能',k_space:'Space',k_scroll:'スクロール',k_middle:'中ボタンクリック',open:'開く',save_screen:'画面を保存',dragdrop:'ドラッグ＆ドロップ、またはクリックしてメディアを追加',fs_hint:'F — 全画面を終了',help_title:'ショートカット',t_loop:'ループ (6)',t_prev:'前のフレーム',t_next:'次のフレーム',t_split:'分割表示 (9)',t_mute:'ミュート (0)',t_theme:'テーマ (T)',t_help:'ヘルプ (H)',t_clear:'クリア (5)',t_speed:'速度 (7)',t_loupe:'ルーペ (8)',t_panel:'パネル (P)',t_diff:'差分モード (D)',t_tile:'タイル比較 (Q)',t_annot:'注釈 (A)',t_export:'画面を保存 (S)',t_open:'開く (O)',esc_exit:'Escで終了',
+  ja:{play:'再生',pause:'一時停止',import:'開く',rows:'行',fps:'FPS',speed:'速度',zoom:'ズーム',loop:'ループ',clear:'クリア',panel:'パネル',theme:'テーマ',help:'ヘルプ',split:'分割表示',mute:'ミュート',diff:'差分',tile:'タイル',annot:'注釈',export_view:'画面を保存',loupe:'ルーペ',tile_grid:'グリッド',diff_amp:'強調',annot_color:'色',annot_size:'サイズ',annot_clear:'描画を消去',row1:'1行',row2:'2行',row3:'3行',row4:'4行',fullscreen:'全画面',toggle_panel:'パネル表示切替',play_pause:'再生 / 一時停止',frame_step:'フレーム移動',zoom_tip:'ズーム（スクロール）',focus_media:'メディアにフォーカス',exit_focus:'フォーカス解除',k_playback:'再生',k_view:'表示',k_other:'その他',k_new:'新機能',k_space:'Space',k_scroll:'スクロール',k_middle:'中ボタンクリック',open:'開く',save_screen:'画面を保存',dragdrop:'ドラッグ＆ドロップ、またはクリックしてメディアを追加',fs_hint:'F — 全画面を終了',help_title:'ショートカット',t_loop:'ループ (6)',t_prev:'前のフレーム',t_next:'次のフレーム',t_split:'分割表示 (9)',t_mute:'ミュート (0)',t_theme:'テーマ (T)',t_help:'ヘルプ (H)',t_clear:'クリア (5)',t_speed:'速度 (7)',t_loupe:'ルーペ (8)',t_panel:'パネル (P)',t_diff:'差分モード (D)',t_tile:'タイル比較 (Q)',t_annot:'注釈 (A)',t_export:'画面を保存 (S)',t_open:'開く (O)',esc_exit:'Escで終了',info_duration:'長さ',info_fps_play:'再生して検出',
     keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  uk:{play:'Пуск',pause:'Пауза',import:'Відкрити',rows:'Рядки',fps:'FPS',speed:'Швидк.',zoom:'Масштаб',loop:'Повтор',clear:'Очистити',panel:'Панель',theme:'Тема',help:'Довідка',split:'Розділений екран',mute:'Звук вкл/викл',diff:'Різниця',tile:'Тайли',annot:'Малювання',export_view:'Зберегти екран',loupe:'Лупа',tile_grid:'Сітка',diff_amp:'Чутливість',annot_color:'Колір',annot_size:'Розмір',annot_clear:'Очистити малюнок',row1:'1 рядок',row2:'2 рядки',row3:'3 рядки',row4:'4 рядки',fullscreen:'Повний екран',toggle_panel:'Сховати/показати панель',play_pause:'Пуск / Пауза',frame_step:'Покадрово',zoom_tip:'Масштаб (коліщатко)',focus_media:'Розгорнути медіа',exit_focus:'Вийти з фокусу',k_playback:'Відтворення',k_view:'Вигляд',k_other:'Інше',k_new:'Нові функції',k_space:'Пробіл',k_scroll:'Коліщатко',k_middle:'Середня кнопка',open:'Відкрити',save_screen:'Зберегти екран',dragdrop:'Перетягніть або натисніть для імпорту',fs_hint:'F — вийти з повноекранного режиму',help_title:'Гарячі клавіші',t_loop:'Повтор (6)',t_prev:'Попередній кадр',t_next:'Наступний кадр',t_split:'Розділений екран (9)',t_mute:'Звук вкл/викл (0)',t_theme:'Тема (T)',t_help:'Довідка (H)',t_clear:'Очистити (5)',t_speed:'Швидкість (7)',t_loupe:'Лупа (8)',t_panel:'Панель (P)',t_diff:'Режим різниці (D)',t_tile:'Порівняння тайлами (Q)',t_annot:'Малювання (A)',t_export:'Зберегти екран (S)',t_open:'Відкрити (O)',esc_exit:'Esc — вихід',
+  uk:{play:'Пуск',pause:'Пауза',import:'Відкрити',rows:'Рядки',fps:'FPS',speed:'Швидк.',zoom:'Масштаб',loop:'Повтор',clear:'Очистити',panel:'Панель',theme:'Тема',help:'Довідка',split:'Розділений екран',mute:'Звук вкл/викл',diff:'Різниця',tile:'Тайли',annot:'Малювання',export_view:'Зберегти екран',loupe:'Лупа',tile_grid:'Сітка',diff_amp:'Чутливість',annot_color:'Колір',annot_size:'Розмір',annot_clear:'Очистити малюнок',row1:'1 рядок',row2:'2 рядки',row3:'3 рядки',row4:'4 рядки',fullscreen:'Повний екран',toggle_panel:'Сховати/показати панель',play_pause:'Пуск / Пауза',frame_step:'Покадрово',zoom_tip:'Масштаб (коліщатко)',focus_media:'Розгорнути медіа',exit_focus:'Вийти з фокусу',k_playback:'Відтворення',k_view:'Вигляд',k_other:'Інше',k_new:'Нові функції',k_space:'Пробіл',k_scroll:'Коліщатко',k_middle:'Середня кнопка',open:'Відкрити',save_screen:'Зберегти екран',dragdrop:'Перетягніть або натисніть для імпорту',fs_hint:'F — вийти з повноекранного режиму',help_title:'Гарячі клавіші',t_loop:'Повтор (6)',t_prev:'Попередній кадр',t_next:'Наступний кадр',t_split:'Розділений екран (9)',t_mute:'Звук вкл/викл (0)',t_theme:'Тема (T)',t_help:'Довідка (H)',t_clear:'Очистити (5)',t_speed:'Швидкість (7)',t_loupe:'Лупа (8)',t_panel:'Панель (P)',t_diff:'Режим різниці (D)',t_tile:'Порівняння тайлами (Q)',t_annot:'Малювання (A)',t_export:'Зберегти екран (S)',t_open:'Відкрити (O)',esc_exit:'Esc — вихід',info_duration:'Тривалість',info_fps_play:'відтворіть для визначення',
     keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]}
 };
 const LANG=(()=>{const base=(navigator.language||'en').toLowerCase().split('-')[0];return I18N[base]?base:'en';})();
@@ -291,7 +291,7 @@ function setup(){
   c.dragOver(()=>{if(!document.getElementById('help-modal').classList.contains('open'))select('#canvas-wrap').style('border-style','solid')});
   c.dragLeave(()=>select('#canvas-wrap').style('border-style','dashed'));
   // Drag & drop from the OS (use a blob: URL like the file picker does — lighter than p5's data: URL for large videos)
-  c.drop(f=>handleFile({type:f.type,subtype:f.subtype,data:f.file?URL.createObjectURL(f.file):f.data,name:f.name}));
+  c.drop(f=>handleFile({type:f.type,subtype:f.subtype,data:f.file?URL.createObjectURL(f.file):f.data,name:f.name,size:f.file?f.file.size:f.size,mime:f.file?f.file.type:''}));
   // Single native wheel listener on the wrap (covers p5 canvas and annot-canvas overlay;
   // attaching p5 mouseWheel too would zoom twice per wheel tick because the event bubbles)
   document.getElementById('canvas-wrap').addEventListener('wheel',e=>{
@@ -299,6 +299,7 @@ function setup(){
     handleWheel(e);
   },{passive:false});
   frameRateInput=select('#fps-input');
+  document.getElementById('fps-input').addEventListener('input',()=>{fpsEditedByUser=true;});
   new ResizeObserver(()=>{
     const r=wrap.getBoundingClientRect();
     resizeCanvas(Math.floor(r.width),Math.floor(r.height));
@@ -541,7 +542,7 @@ function drawLoupe(){
 
   // Visible source rect of the media (accounts for zoom and pan, same as drawGrid)
   const vw=mw/zoomLevel, vh=mh/zoomLevel;
-  const vx=(mw-vw)/2+panX, vy=(mh-vh)/2+panY;
+  const vx=(mw-vw)/2+panX*mw, vy=(mh-vh)/2+panY*mh;
   // How many image pixels fit in one canvas pixel for each axis
   const scaleX=vw/pos.w, scaleY=vh/pos.h;
   // Source region size: LOUPE_R*2 canvas pixels → image pixels, square in canvas space
@@ -577,7 +578,7 @@ function drawSplitView(){
 function drawMediaFill(med){
   const el=med.elt;
   const mw=el.width||(el.elt&&el.elt.naturalWidth)||0;const mh=el.height||(el.elt&&el.elt.naturalHeight)||0;if(!mw||!mh)return;
-  const sw=mw/zoomLevel,sh=mh/zoomLevel;const sx=(mw-sw)/2+panX,sy=(mh-sh)/2+panY;
+  const sw=mw/zoomLevel,sh=mh/zoomLevel;const sx=(mw-sw)/2+panX*mw,sy=(mh-sh)/2+panY*mh;
   const ma=sw/sh;const dh=height,dw=height*ma;image(el,(width-dw)/2,(height-dh)/2,dw,dh,sx,sy,sw,sh);
 }
 function drawSplitLabel(name,x,y,maxW){
@@ -613,7 +614,7 @@ function drawGrid(){
     const med=mediaElements[mi],el=med.elt;
     const rw=el.width||(el.elt&&el.elt.naturalWidth)||0;const rh=el.height||(el.elt&&el.elt.naturalHeight)||0;
     if(rw>0&&rh>0){
-      const sw=rw/zoomLevel,sh=rh/zoomLevel;const sx=(rw-sw)/2+panX,sy=(rh-sh)/2+panY;
+      const sw=rw/zoomLevel,sh=rh/zoomLevel;const sx=(rw-sw)/2+panX*rw,sy=(rh-sh)/2+panY*rh;
       const ca=cw/ch,ma=sw/sh;const dw=ca>ma?ch*ma:cw,dh=ca>ma?ch:cw/ma;
       const x=c*cw+(cw-dw)/2,y=r*ch+(ch-dh)/2;
       image(el,x,y,dw,dh,sx,sy,sw,sh);
@@ -625,14 +626,43 @@ function drawGrid(){
   }
 }
 function drawOverlay(med,pos){
-  const xs=22,pad=5;push();textAlign(LEFT,TOP);textSize(11);noStroke();
-  let name=med.name;const maxW=pos.w-xs-pad*3;
-  while(textWidth(name+'...')>maxW&&name.length>1)name=name.slice(0,-1);
-  if(name!==med.name)name+='...';
-  const tw=textWidth(name)+pad*2,th=14+pad*2;
-  fill(0,0,0,180);rect(pos.x,pos.y,tw,th,3,0,3,0);fill(255);text(name,pos.x+pad,pos.y+pad+1);
+  const xs=22,pad=5,lh=15;push();textAlign(LEFT,TOP);textSize(11);noStroke();
+  // File details: name, resolution, duration/FPS for videos, size and format (idea from PR #1 by Pablo Gil)
+  const lines=mediaInfoLines(med);
+  const maxW=Math.max(0,pos.w-xs-pad*3);
+  const clipped=lines.map(line=>{
+    if(textWidth(line)<=maxW)return line;
+    let s=line;while(s.length&&textWidth(s+'…')>maxW)s=s.slice(0,-1);
+    return s?s+'…':'';
+  });
+  const tw=Math.min(pos.w-xs,Math.max(...clipped.map(l=>textWidth(l)))+pad*2),th=clipped.length*lh+pad*2;
+  fill(0,0,0,200);rect(pos.x,pos.y,tw,th,3,0,3,0);
+  clipped.forEach((l,i)=>{fill(i===0?255:200);text(l,pos.x+pad,pos.y+pad+1+i*lh);});
   const bx=pos.x+pos.w-xs,by=pos.y;
   fill(0,0,0,180);rect(bx,by,xs,xs,0,3,0,3);fill(255);textAlign(CENTER,CENTER);textSize(14);text('x',bx+xs/2,by+xs/2);pop();
+}
+function fmtDuration(d){
+  const s=Math.floor(d),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=String(s%60).padStart(2,'0');
+  return h?h+':'+String(m).padStart(2,'0')+':'+ss:m+':'+ss;
+}
+function fmtFps(f){return String(Math.round(f*1000)/1000);}
+function mediaInfoLines(med){
+  const el=med.elt.elt||med.elt;
+  const w=el.videoWidth||el.naturalWidth||0,h=el.videoHeight||el.naturalHeight||0;
+  const lines=[med.name||'Media'];
+  if(w&&h)lines.push(w+' × '+h+' px · '+(w*h/1e6).toFixed(2)+' MP');
+  if(med.type==='video'){
+    const v=[];
+    if(Number.isFinite(el.duration)&&el.duration>0)v.push(LC.info_duration+': '+fmtDuration(el.duration));
+    const fps=med.fileFps||med.detectedFps;
+    v.push('FPS: '+(fps?fmtFps(fps):LC.info_fps_play));
+    lines.push(v.join(' · '));
+  }
+  const d=[];
+  if(med.size>0)d.push(med.size>=1048576?(med.size/1048576).toFixed(2)+' MB':(med.size/1024).toFixed(1)+' KB');
+  if(med.mime)d.push(med.mime);
+  if(d.length)lines.push(d.join(' · '));
+  return lines;
 }
 function drawSoundDot(med,pos){
   const bs=22,pad=4;const bx=pos.x+pos.w-bs-pad,by=pos.y+pos.h-bs-pad;
@@ -863,7 +893,7 @@ function closeHelp(){document.getElementById('help-modal').classList.remove('ope
 // === MEDIA ===
 function handleFileInput(e){
   const files=e.target.files;if(!files)return;
-  for(const f of files){const type=f.type.startsWith('video/')?'video':f.type.startsWith('image/')?'image':null;if(!type)continue;handleFile({type,data:URL.createObjectURL(f),name:f.name});}
+  for(const f of files){const type=f.type.startsWith('video/')?'video':f.type.startsWith('image/')?'image':null;if(!type)continue;handleFile({type,data:URL.createObjectURL(f),name:f.name,size:f.size,mime:f.type});}
   e.target.value='';
 }
 function handleFile(file){
@@ -872,31 +902,107 @@ function handleFile(file){
   const type=rawType==='video'||rawType==='image'?rawType:rawType.startsWith('video/')?'video':rawType.startsWith('image/')?'image':null;
   if(!type){select('#canvas-wrap').style('border-style','dashed');return;}
   file={...file,type};let el;
+  const media={type:file.type,name:file.name,size:file.size||0,mime:file.mime||'',muted:globalMuted,url:file.data};
   if(file.type==='video'){
     const first=videos.length===0;
+    media.drivesFps=first; // the first video sets the FPS field
     el=createVideo(file.data,()=>{
       el.volume(globalMuted?0:1);el.speed(playbackRate);
       el.time(min(masterVideo?masterVideo.time():0,el.duration()));
       findMaster();
-      if(first){
-        togglePlayPause();
-        if(typeof el.elt.requestVideoFrameCallback==='function'){
-          const times=[];
-          const cb=(now,meta)=>{
-            times.push(meta.mediaTime);if(times.length<12){el.elt.requestVideoFrameCallback(cb);return;}
-            const gaps=[];for(let i=1;i<times.length;i++)gaps.push(times[i]-times[i-1]);
-            gaps.sort((a,b)=>a-b);const med=gaps[Math.floor(gaps.length/2)];
-            if(med>0){const detected=Math.round(1/med);if(detected>=8&&detected<=240)document.getElementById('fps-input').value=detected;}
-          };el.elt.requestVideoFrameCallback(cb);
-        }
-      } else if(isPlaying&&el.time()<el.duration())el.play();else el.pause();
+      if(first)togglePlayPause();
+      else if(isPlaying&&el.time()<el.duration())el.play();else el.pause();
       updateTimeline();
     });
     videos.push(el);
+    // Exact FPS from the MP4/MOV header when possible, otherwise measured during playback
+    readVideoFileFps(file.data).then(fps=>{if(fps){media.fileFps=fps;applyMediaFps(media);}}).catch(()=>{});
+    startFpsSampler(media,el.elt);
   } else {el=createImg(file.data);}
   el.hide();
-  mediaElements.push({elt:el,type:file.type,name:file.name,muted:globalMuted,url:file.data});
+  media.elt=el;
+  mediaElements.push(media);
   autoLayout();updateControls();_updateModeButtons();select('#canvas-wrap').style('border-style','dashed');
+}
+// === FPS DETECTION ===
+let fpsEditedByUser=false;
+const COMMON_FPS=[23.976,24,25,29.97,30,48,50,59.94,60,90,100,119.88,120,144,240];
+function snapFps(f){const c=COMMON_FPS.find(x=>Math.abs(x-f)/x<0.004);return c||Math.round(f*100)/100;}
+// Put the first video's FPS into the FPS field (unless the user typed their own value)
+function applyMediaFps(media){
+  if(!media.drivesFps||fpsEditedByUser||!mediaElements.includes(media))return;
+  const f=media.fileFps||media.detectedFps;if(!f)return;
+  const inp=document.getElementById('fps-input'),v=fmtFps(f);
+  if(inp.value!==v)inp.value=v;
+}
+// Measure FPS from presented frames (works for any container); keeps refining while the video plays
+function startFpsSampler(media,video){
+  if(typeof video.requestVideoFrameCallback!=='function')return;
+  let prev=null;const intervals=[];
+  const sample=(now,meta)=>{
+    if(media.elt&&!mediaElements.includes(media))return; // removed
+    if(prev&&!video.seeking){
+      const dt=meta.mediaTime-prev.mediaTime,frames=meta.presentedFrames-prev.presentedFrames;
+      if(dt>0&&dt<0.5&&frames===1){
+        intervals.push(dt);if(intervals.length>60)intervals.shift();
+        if(intervals.length>=8){
+          const sorted=intervals.slice().sort((a,b)=>a-b),fps=1/sorted[Math.floor(sorted.length/2)];
+          // keep refining the overlay value, but fill the FPS field only once so it doesn't flicker during playback
+          if(fps>=1&&fps<=240){media.detectedFps=snapFps(fps);if(!media.fileFps&&!media.fpsFieldSet){applyMediaFps(media);media.fpsFieldSet=true;}}
+        }
+      }else if(dt<=0||dt>=0.5)intervals.length=0;
+    }
+    prev={mediaTime:meta.mediaTime,presentedFrames:meta.presentedFrames};
+    video.requestVideoFrameCallback(sample);
+  };
+  video.requestVideoFrameCallback(sample);
+}
+// Read the MP4/MOV video track's timing table (stts) without decoding the video. From PR #1 by Pablo Gil.
+async function readVideoFileFps(url){
+  const blob=await (await fetch(url)).blob();
+  async function read(start,end){return new DataView(await blob.slice(start,end).arrayBuffer());}
+  const u32=(v,p)=>v.getUint32(p);
+  const type=(v,p)=>String.fromCharCode(v.getUint8(p),v.getUint8(p+1),v.getUint8(p+2),v.getUint8(p+3));
+  function boxes(v,start,end){
+    const result=[];
+    for(let p=start;p+8<=end;){
+      let size=u32(v,p),header=8;
+      if(size===1){if(p+16>end)break;size=u32(v,p+8)*4294967296+u32(v,p+12);header=16;}
+      else if(size===0)size=end-p;
+      if(size<header||p+size>end)break;
+      result.push({type:type(v,p+4),start:p+header,end:p+size});p+=size;
+    }
+    return result;
+  }
+  for(let offset=0;offset+8<=blob.size;){
+    const head=await read(offset,Math.min(offset+16,blob.size));
+    let size=u32(head,0),header=8;
+    if(size===1){if(head.byteLength<16)return null;size=u32(head,8)*4294967296+u32(head,12);header=16;}
+    else if(size===0)size=blob.size-offset;
+    if(size<header||offset+size>blob.size)return null;
+    if(type(head,4)==='moov'){
+      if(size>64*1024*1024)return null;
+      const v=await read(offset+header,offset+size);
+      const find=(box,name)=>boxes(v,box.start,box.end).find(x=>x.type===name);
+      for(const trak of boxes(v,0,v.byteLength).filter(x=>x.type==='trak')){
+        const mdia=find(trak,'mdia');if(!mdia)continue;
+        const hdlr=find(mdia,'hdlr'),mdhd=find(mdia,'mdhd'),minf=find(mdia,'minf');
+        if(!hdlr||hdlr.start+12>hdlr.end||type(v,hdlr.start+8)!=='vide'||!mdhd||!minf)continue;
+        const timeOffset=mdhd.start+(v.getUint8(mdhd.start)===1?20:12);
+        if(timeOffset+4>mdhd.end)continue;
+        const timescale=u32(v,timeOffset),stbl=find(minf,'stbl'),stts=stbl&&find(stbl,'stts');
+        if(!timescale||!stts||stts.start+8>stts.end)continue;
+        const count=u32(v,stts.start+4);if(count>Math.floor((stts.end-stts.start-8)/8))continue;
+        let frames=0,ticks=0;
+        for(let i=0;i<count;i++){const p=stts.start+8+i*8,n=u32(v,p);frames+=n;ticks+=n*u32(v,p+4);}
+        const fps=frames*timescale/ticks;
+        if(Number.isFinite(fps)&&fps>0)return snapFps(fps);
+      }
+      return null;
+    }
+    offset+=size;
+  }
+  return null;
 }
 // Remove the DOM element and free the blob: URL created for local files
 function disposeMedia(m){
@@ -913,7 +1019,7 @@ function clearAll(){
   mediaElements.forEach(disposeMedia);
   mediaElements=[];videos=[];gridLayout=[];masterVideo=null;
   hoveredIdx=-1;isDragging=false;draggedMedia=null;isPlaying=false;focusedMedia=null;
-  panX=0;panY=0;zoomLevel=1.0;playbackRate=1.0;
+  panX=0;panY=0;zoomLevel=1.0;playbackRate=1.0;fpsEditedByUser=false;
   document.getElementById('speed-slider').value=4;document.getElementById('speed-disp').textContent='1.00x';
   isLooping=true;select('#loop-btn').addClass('active');
   splitActive=false;document.body.classList.remove('split-active');document.getElementById('split-btn').classList.remove('active');
@@ -985,28 +1091,33 @@ function toggleSplit(){
 }
 
 // === ZOOM/PAN ===
+// Pan is stored as a fraction of the media size (not pixels of the first file),
+// so files with different resolutions stay aligned. Idea from PR #1 by Pablo Gil.
 function clampPan(){
   if(!mediaElements.length){panX=panY=0;return;}
-  const el=mediaElements[0].elt;const mw=el.width||(el.elt&&el.elt.naturalWidth)||0;const mh=el.height||(el.elt&&el.elt.naturalHeight)||0;
-  if(!mw){panX=panY=0;return;}const mx=(mw-mw/zoomLevel)/2,my=(mh-mh/zoomLevel)/2;
-  panX=mx>=0?constrain(panX,-mx,mx):0;panY=my>=0?constrain(panY,-my,my):0;
+  const limit=(1-1/zoomLevel)/2;
+  panX=constrain(panX,-limit,limit);panY=constrain(panY,-limit,limit);
 }
+// Zoom towards the cursor inside the grid cell (or split half) under it
 function handleWheel(e){
-  const wrap=document.getElementById('canvas-wrap');
-  const r=wrap.getBoundingClientRect();
-  const mx=(e.clientX!==undefined?e.clientX:mouseX+r.left)-r.left;
-  const my=(e.clientY!==undefined?e.clientY:mouseY+r.top)-r.top;
-  if(mx<0||mx>r.width||my<0||my>r.height)return;
-  if(!mediaElements.length)return;
-  const spd=0.1,old=zoomLevel;
-  zoomLevel+=e.deltaY<0?spd*old:-spd*old;
-  zoomLevel=constrain(zoomLevel,1,10);
-  const el=mediaElements[0].elt,mw=el.width||(el.elt&&el.elt.naturalWidth)||0,mh=el.height||(el.elt&&el.elt.naturalHeight)||0;
-  if(mw>0){
-    const wX=(panX+(mw-mw/old)/2)+(mx/width)*(mw/old);
-    const wY=(panY+(mh-mh/old)/2)+(my/height)*(mh/old);
-    panX=wX-(mx/width)*(mw/zoomLevel)-(mw-mw/zoomLevel)/2;
-    panY=wY-(my/height)*(mh/zoomLevel)-(mh-mh/zoomLevel)/2;
+  const r=document.getElementById('p5-canvas').getBoundingClientRect();
+  const mx=e.clientX!==undefined?(e.clientX-r.left)*width/r.width:mouseX;
+  const my=e.clientY!==undefined?(e.clientY-r.top)*height/r.height:mouseY;
+  if(mx<0||mx>width||my<0||my>height||!mediaElements.length)return;
+  const old=zoomLevel;
+  zoomLevel=constrain(old+(e.deltaY<0?0.1*old:-0.1*old),1,10);
+  let pos;
+  if(splitActive){
+    const med=mediaElements[mx<splitPos*width?0:1],el=med&&med.elt;
+    const mw=el&&(el.width||(el.elt&&el.elt.naturalWidth)),mh=el&&(el.height||(el.elt&&el.elt.naturalHeight));
+    if(mw&&mh){const dw=height*mw/mh;pos={x:(width-dw)/2,y:0,w:dw,h:height};}
+  }else{
+    pos=gridLayout.find(p=>p&&mx>=p.x&&mx<=p.x+p.w&&my>=p.y&&my<=p.y+p.h);
+  }
+  if(pos){
+    const u=constrain((mx-pos.x)/pos.w,0,1),v=constrain((my-pos.y)/pos.h,0,1);
+    panX+=(u-0.5)*(1/old-1/zoomLevel);
+    panY+=(v-0.5)*(1/old-1/zoomLevel);
   }
   clampPan();return false;
 }
