@@ -187,7 +187,7 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 
 ### Key Updates:
 
-**03.12.2026 — v3.1**
+**03.12.2026 — v4.0**
 * **Phone layout:** the panel no longer disappears below the screen (the browser address bar was covering it). Transport on top, scrollable tool row with 42 px buttons, menus as bottom sheets, safe areas for notches.
 * **Gestures:** double tap for focus, two-finger pan, drag to reorder, tap the speaker / `x` on a file.
 * **New buttons:** A–B loop and trim menu (also on desktop), hold-to-swap A ⇄ B and Fullscreen on touch screens.
