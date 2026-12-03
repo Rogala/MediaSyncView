@@ -187,6 +187,12 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 
 ### Key Updates:
 
+**03.12.2026 — v4.0.1**
+* **Fixed:** tapping the empty screen on a phone did not open the file picker. The hidden drawing layer was lying over the picture and catching all taps (gestures on files did not work either); it now appears only while drawing.
+* Phone tool row keeps the same button order as on desktop.
+* Arrows at the edges of the phone tool row show that it scrolls; tap them to scroll.
+* Phones always use the dark theme. No Open, Help and Theme buttons on phones (tap the empty screen to open files; shortcuts need a keyboard), and Help no longer pops up on the first visit from a phone.
+
 **03.12.2026 — v4.0**
 * **Phone layout:** the panel no longer disappears below the screen (the browser address bar was covering it). Transport on top, scrollable tool row with 42 px buttons, menus as bottom sheets, safe areas for notches.
 * **Gestures:** double tap for focus, two-finger pan, drag to reorder, tap the speaker / `x` on a file.

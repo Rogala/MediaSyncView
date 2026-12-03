@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0d0f12">
-<!-- MediaSyncView v4.0 · https://github.com/Rogala/MediaSyncView -->
+<!-- MediaSyncView v4.0.1 · https://github.com/Rogala/MediaSyncView -->
 <!-- Based on MediaSyncer by WhatDreamsCost, GPL-3.0 · https://github.com/WhatDreamsCost/MediaSyncer -->
 <title>MediaSyncView</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,8 +37,9 @@ body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);displa
 #app{width:100%;display:flex;flex-direction:column;gap:5px;height:100%;min-height:0}
 #canvas-wrap{touch-action:none;-webkit-user-select:none;user-select:none;border:1.5px dashed var(--canvas-br);border-radius:.6rem;overflow:hidden;width:100%;flex:1;min-height:0;background:var(--canvas-bg);position:relative;transition:border-color var(--tt),background var(--tt);}
 #canvas-wrap canvas{display:block;position:absolute;top:0;left:0;width:100%;height:100%}
-#annot-canvas{display:none;position:absolute;top:0;left:0;width:100%;height:100%;z-index:5;touch-action:none;}
-body.annot-mode #annot-canvas{display:block;cursor:crosshair}
+/* id + ancestor beats '#canvas-wrap canvas' above, so the drawing layer is really hidden when not drawing */
+#canvas-wrap #annot-canvas{display:none;position:absolute;top:0;left:0;width:100%;height:100%;z-index:5;touch-action:none;}
+body.annot-mode #canvas-wrap #annot-canvas{display:block;cursor:crosshair}
 #split-divider{position:absolute;top:0;bottom:0;width:4px;background:var(--green);cursor:ew-resize;z-index:10;left:50%;transform:translateX(-50%);display:none;box-shadow:0 0 14px var(--glow-g);touch-action:none;}
 #split-divider::after{content:'⟺';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--green);color:#000;font-size:10px;font-weight:900;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;}
 body.split-active #split-divider{display:block}
@@ -164,6 +165,12 @@ body.recording #rec-badge{display:block}
 #tl-menu{width:210px}
 #swap-btn.active{background:var(--orange);color:#000}
 @media (hover:none){.btn:hover{transform:none;box-shadow:none}}
+/* phones: a native <label for=file-input> over the empty canvas — opening a file picker from JS taps is blocked by some mobile browsers */
+#tap-open{display:none;position:absolute;inset:0;z-index:4;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tscroll{display:none;position:absolute;z-index:3;width:40px;border:none;padding:0;cursor:pointer;color:var(--text);align-items:center;-webkit-tap-highlight-color:transparent}
+.tscroll svg{width:22px;height:22px;filter:drop-shadow(0 0 3px var(--surface))}
+.tscroll.l{justify-content:flex-start;padding-left:2px;background:linear-gradient(to right,var(--surface) 45%,transparent)}
+.tscroll.r{justify-content:flex-end;padding-right:2px;background:linear-gradient(to left,var(--surface) 45%,transparent)}
 /* === PHONE LAYOUT === */
 @media (max-width:760px),(pointer:coarse) and (max-height:500px){
   body{padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));gap:4px}
@@ -180,14 +187,11 @@ body.recording #rec-badge{display:block}
   #play-btn{min-width:5rem!important;min-height:42px}
   #tools{display:flex;align-items:center;gap:.4rem;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-right:.2rem}
   #tools::-webkit-scrollbar{display:none}
-  #panel::after{content:'';position:absolute;right:0;bottom:.3rem;width:22px;height:46px;background:linear-gradient(to right,transparent,var(--surface));pointer-events:none;border-radius:0 .6rem .6rem 0}
   #tools-a,#tools-b,#tools .pg{display:contents}
-  #tools .sep{display:none}
-  /* phone order: open + compare first, video tools, output, grid rows last */
-  #import-btn{order:1}#split-btn{order:2}#diff-wrap{order:3}#blend-wrap{order:4}#swap-btn{order:5}#tile-wrap{order:6}#loupe-btn{order:7}#annot-wrap{order:8}
-  #loop-btn{order:10}#speed-wrap{order:11}#tl-wrap{order:12}#mute-btn{order:13}
-  #meta-btn{order:20}#rec-btn{order:21}#export-btn{order:22}#fs-btn{order:23}#theme-btn{order:24}#help-btn{order:25}
-  .row-btn{order:30}#clear-btn{order:31}
+  #tools .sep{height:1.6rem}
+  .tscroll.show{display:flex}
+  body.no-media #tap-open{display:block}
+  #import-btn,#help-btn,#theme-btn{display:none} /* phones: tap the empty screen to open files; no keyboard → no shortcut help */
   body:not(.has-video) :is(#loop-btn,#speed-wrap,#tl-wrap,#mute-btn){display:none}
   .btn-icon{min-width:42px;min-height:42px}
   .btn-icon svg{width:1.3rem;height:1.3rem}
@@ -216,6 +220,7 @@ body.recording #rec-badge{display:block}
     <div id="split-divider"></div>
     <div id="rec-badge">● REC 00:00</div>
     <canvas id="annot-canvas"></canvas>
+    <label id="tap-open" for="file-input" aria-label="Open"></label>
   </div>
   <div id="panel">
     <div id="transport">
@@ -233,6 +238,8 @@ body.recording #rec-badge{display:block}
     <input type="range" id="seek-slider" min="0" max="1000" value="0" disabled>
     <div id="time-block"><div id="timecode">00:00.00 / 00:00.00</div></div>
     </div>
+    <button class="tscroll l" id="tscroll-l" aria-label="◀"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <button class="tscroll r" id="tscroll-r" aria-label="▶"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
     <div id="tools">
     <div id="tools-a">
     <div class="pg">
@@ -352,7 +359,7 @@ body.recording #rec-badge{display:block}
 </div>
 <script>
 // === APP IDENTITY ===
-const APP_NAME='MediaSyncView',APP_VERSION='v4.0',APP_FOOT='Based on MediaSyncer by WhatDreamsCost, GPL-3.0';
+const APP_NAME='MediaSyncView',APP_VERSION='v4.0.1',APP_FOOT='Based on MediaSyncer by WhatDreamsCost, GPL-3.0';
 
 // === I18N ===
 const I18N={
@@ -523,7 +530,7 @@ function setup(){
   document.addEventListener('keydown',handleKey);
   updateMuteBtn();updateControls();_updateModeButtons();
   // Show Help on first visit only
-  if(!localStorage.getItem('msv-help-seen')){localStorage.setItem('msv-help-seen','1');openHelp();}
+  if(!isMobile()&&!localStorage.getItem('msv-help-seen')){localStorage.setItem('msv-help-seen','1');openHelp();}
 }
 
 function closeAllPopups(){document.querySelectorAll('.popup-menu').forEach(el=>{el.classList.remove('open');el.style.left='';el.style.top='';el.style.width=''});}
@@ -967,6 +974,8 @@ function toggleMode(m,popupId){
 function updateControls(){
   const hv=!!masterVideo,hasMedia=mediaElements.length>0;
   document.body.classList.toggle('has-video',hv);
+  document.body.classList.toggle('no-media',!hasMedia);
+  requestAnimationFrame(()=>updToolArrows());
   ['play-btn','prev-btn','next-btn','seek-slider','speed-btn','loop-btn','tl-btn'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=!hv;});
   document.getElementById('mute-btn').disabled=!hasMedia;
   const lb=document.getElementById('loupe-btn');if(lb)lb.disabled=mediaElements.length!==1;
@@ -1081,8 +1090,9 @@ function exportView(){
 }
 
 // === THEME ===
-function initTheme(){document.body.classList.toggle('light',localStorage.getItem('theme')==='light');applyTheme();}
-function toggleTheme(){document.body.classList.toggle('light');localStorage.setItem('theme',document.body.classList.contains('light')?'light':'dark');applyTheme();}
+// Phones are always dark; the saved choice applies on larger screens
+function initTheme(){document.body.classList.toggle('light',!isMobile()&&localStorage.getItem('theme')==='light');applyTheme();}
+function toggleTheme(){if(isMobile())return;document.body.classList.toggle('light');localStorage.setItem('theme',document.body.classList.contains('light')?'light':'dark');applyTheme();}
 function applyTheme(){document.getElementById('theme-btn').innerHTML=document.body.classList.contains('light')?ICONS.moon:ICONS.sun;applyThemeColors();}
 function applyThemeColors(){const s=getComputedStyle(document.body);canvasBg=color(s.getPropertyValue('--canvas-bg').trim());canvasText=color(s.getPropertyValue('--muted').trim());select('#canvas-wrap').style('border-color',s.getPropertyValue('--canvas-br').trim());}
 
@@ -1496,6 +1506,7 @@ function handlePaste(e){
 // === MOBILE UI ===
 const MOBILE_MQ=matchMedia('(max-width:760px),(pointer:coarse) and (max-height:500px)');
 function isMobile(){return MOBILE_MQ.matches;}
+let updToolArrows=()=>{};
 function initMobileUI(){
   const fs=document.getElementById('fs-btn');
   if(!document.fullscreenEnabled)fs.style.display='none'; // iPhone Safari has no Fullscreen API for pages
@@ -1515,7 +1526,20 @@ function initMobileUI(){
   // Keep the toast above the panel, whatever its height
   const panel=document.getElementById('panel');
   new ResizeObserver(()=>document.documentElement.style.setProperty('--panel-h',panel.offsetHeight+'px')).observe(panel);
-  MOBILE_MQ.addEventListener('change',()=>{closeAllPopups();buildHelp();});
+  // Scroll arrows for the phone tool row: shown only when there is more to see on that side
+  const tools=document.getElementById('tools'),aL=document.getElementById('tscroll-l'),aR=document.getElementById('tscroll-r');
+  updToolArrows=()=>{
+    const on=isMobile();
+    if(on){[aL,aR].forEach(a=>{a.style.top=tools.offsetTop+'px';a.style.height=tools.offsetHeight+'px';});aL.style.left=tools.offsetLeft+'px';aR.style.right=(panel.clientWidth-tools.offsetLeft-tools.clientWidth)+'px';}
+    aL.classList.toggle('show',on&&tools.scrollLeft>4);
+    aR.classList.toggle('show',on&&tools.scrollLeft+tools.clientWidth<tools.scrollWidth-4);
+  };
+  aL.addEventListener('click',()=>tools.scrollBy({left:-tools.clientWidth*0.7,behavior:'smooth'}));
+  aR.addEventListener('click',()=>tools.scrollBy({left:tools.clientWidth*0.7,behavior:'smooth'}));
+  tools.addEventListener('scroll',updToolArrows,{passive:true});
+  new ResizeObserver(updToolArrows).observe(tools);
+  MOBILE_MQ.addEventListener('change',()=>{closeAllPopups();buildHelp();updToolArrows();initTheme();});
+  updToolArrows();
 }
 
 // === TOUCH: pinch to zoom ===
@@ -1619,6 +1643,14 @@ function cancelDrag(){if(isDragging&&draggedMedia){mediaElements.splice(Math.min
 // Registered on window after p5, so p5 has already updated mouseX / mouseY from the same event
 function initTouch(){
   const fingers=new Set();
+  // Browsers (iOS Safari above all) open a file picker only from a real 'click', not from pointerup.
+  // Mouse clicks already open it on mousedown (mousePressed), so only handle touch / pen here.
+  const cv=document.getElementById('p5-canvas');let lastPType='mouse';
+  cv.addEventListener('pointerdown',e=>{lastPType=e.pointerType||'touch';},true);
+  cv.addEventListener('click',()=>{
+    if(lastPType==='mouse'||mediaElements.length||annotActive)return;
+    document.getElementById('file-input').click();
+  });
   window.addEventListener('pointerdown',e=>{
     if(!isCanvasTouch(e))return;e.preventDefault(); // no emulated mouse events
     fingers.add(e.pointerId);
@@ -1645,7 +1677,7 @@ function initTouch(){
   window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
 }
 function handleTap(x,y){
-  if(!mediaElements.length){document.getElementById('file-input').click();return;}
+  if(!mediaElements.length)return; // the file picker opens from the 'click' event (see initTouch)
   if(!viewMode&&!focusedMedia){
     if(checkSoundDotClick()){lastTap=null;return;}
     updateHovered();
