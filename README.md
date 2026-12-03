@@ -154,7 +154,7 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 
 ### Key Updates:
 
-**Fixes (after v2.0)**
+**03.12.2026 — v2.1 (fixes)**
 * Drag & drop of files onto the canvas works again (it was lost in v2.0).
 * Keyboard shortcuts no longer hijack browser shortcuts such as Ctrl+F / Ctrl+S / Ctrl+A.
 * Stepping or seeking to the last frame while paused no longer jumps back to the start.
