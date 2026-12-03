@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
 <script>
-(function(){var s=document.createElement('script');s.src='p5.min.js';s.onerror=function(){var f=document.createElement('script');f.src='https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js';document.head.appendChild(f);};document.head.appendChild(s);})();
+(function(){var s=document.createElement('script');s.src='p5.min.js';s.onerror=function(){var f=document.createElement('script');f.src='https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js';document.head.appendChild(f);};document.head.appendChild(s);})();
 </script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -465,7 +465,7 @@ function setup(){
   document.addEventListener('paste',handlePaste);
   document.addEventListener('keyup',e=>{if(e.code==='KeyX')abSwap=false;});
   window.addEventListener('blur',()=>{abSwap=false;});
-  initPinchZoom();initMobileUI();
+  initPinchZoom();initMobileUI();initTouch();
   select('#export-btn').mousePressed(exportView);
   document.getElementById('speed-btn').addEventListener('mousedown',e=>{e.stopPropagation();togglePopup('speed-menu')});
   select('#speed-slider').input(onSpeedChange);
@@ -1587,11 +1587,16 @@ function setRows(n){if(!mediaElements.length)return;gridRows=n;gridCols=Math.cei
 function autoLayout(){gridCols=0;gridRows=0;[1,2,3,4].forEach(i=>document.getElementById('r'+i).classList.remove('active'));}
 
 // === MOUSE ===
-function mousePressed(){
+// p5 2.x: mouseButton is {left,center,right}; p5 1.x: a string constant
+function btnIs(b){return typeof mouseButton==='object'&&mouseButton?!!mouseButton[b]:mouseButton===b;}
+function isTouchEv(e){return!!e&&(e.pointerType==='touch'||(typeof TouchEvent!=='undefined'&&e instanceof TouchEvent));}
+function mousePressed(e){
+  if(isTouchEv(e))return; // fingers are handled by the touch code below
   if(isDraggingSlider||isDraggingSplit||annotActive)return;
-  if(mediaElements.length===0&&mouseX>0&&mouseX<width&&mouseY>0&&mouseY<height){if(mouseButton===LEFT)document.getElementById('file-input').click();return;}
-  if(mouseButton===CENTER&&mouseX>0&&mouseX<width&&mouseY>0&&mouseY<height){if(focusedMedia){focusedMedia=null;return;}if(hoveredIdx!==-1)focusedMedia=mediaElements[hoveredIdx];return;}
-  if(mouseButton!==LEFT||isDragging)return;
+  if(!isDragging)updateHovered(); // don't rely on the last frame: hover must match this click
+  if(mediaElements.length===0&&mouseX>0&&mouseX<width&&mouseY>0&&mouseY<height){if(btnIs(LEFT))document.getElementById('file-input').click();return;}
+  if(btnIs(CENTER)&&mouseX>0&&mouseX<width&&mouseY>0&&mouseY<height){if(focusedMedia){focusedMedia=null;return;}if(hoveredIdx!==-1)focusedMedia=mediaElements[hoveredIdx];return;}
+  if(!btnIs(LEFT)||isDragging)return;
   if(focusedMedia){focusedMedia=null;return;}
   if(!viewMode&&checkSoundDotClick())return;
   if(hoveredIdx!==-1&&!viewMode){
@@ -1609,33 +1614,35 @@ function removeMediaAt(i){
 // === TOUCH (phones / tablets) ===
 // Tap: open files (empty) · sound / close buttons · double tap: focus a file · drag: reorder · 2 fingers: pinch zoom + pan
 let touchTap=null,lastTap=null,dragFrom=-1;
-function isCanvasTouch(e){return!!e&&e.target&&e.target.id==='p5-canvas';}
+function isCanvasTouch(e){return!!e&&e.pointerType==='touch'&&e.target&&e.target.id==='p5-canvas';}
 function cancelDrag(){if(isDragging&&draggedMedia){mediaElements.splice(Math.min(dragFrom,mediaElements.length),0,draggedMedia);}isDragging=false;draggedMedia=null;}
-function touchStarted(e){
-  if(!isCanvasTouch(e))return true;
-  if(touches.length>1){cancelDrag();touchTap=null;return false;}
-  if(annotActive||isDraggingSplit)return false;
-  updateHovered();
-  touchTap={x:mouseX,y:mouseY,t:millis(),moved:false,idx:hoveredIdx};
-  return false;
-}
-function touchMoved(e){
-  if(!isCanvasTouch(e))return true;
-  if(!touchTap||touches.length!==1)return false;
-  if(!touchTap.moved&&Math.hypot(mouseX-touchTap.x,mouseY-touchTap.y)>12){
-    touchTap.moved=true;
-    const i=touchTap.idx;
-    if(i!==-1&&!viewMode&&!focusedMedia&&zoomLevel===1&&mediaElements.length>1&&!hitCloseBtn(i)){dragFrom=i;isDragging=true;draggedMedia=mediaElements.splice(i,1)[0];}
-  }
-  return false;
-}
-function touchEnded(e){
-  if(!isCanvasTouch(e))return true;
-  if(touches.length>0)return false;
-  if(isDragging){mouseReleased();touchTap=null;return false;}
-  const t=touchTap;touchTap=null;
-  if(t&&!t.moved&&millis()-t.t<450)handleTap(t.x,t.y);
-  return false;
+// Registered on window after p5, so p5 has already updated mouseX / mouseY from the same event
+function initTouch(){
+  const fingers=new Set();
+  window.addEventListener('pointerdown',e=>{
+    if(!isCanvasTouch(e))return;e.preventDefault(); // no emulated mouse events
+    fingers.add(e.pointerId);
+    if(fingers.size>1){cancelDrag();touchTap=null;return;}
+    if(annotActive||isDraggingSplit)return;
+    updateHovered();
+    touchTap={x:mouseX,y:mouseY,t:millis(),moved:false,idx:hoveredIdx};
+  });
+  window.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='touch'||!fingers.has(e.pointerId)||!touchTap||fingers.size!==1)return;
+    if(!touchTap.moved&&Math.hypot(mouseX-touchTap.x,mouseY-touchTap.y)>12){
+      touchTap.moved=true;
+      const i=touchTap.idx;
+      if(i!==-1&&!viewMode&&!focusedMedia&&zoomLevel===1&&mediaElements.length>1&&!hitCloseBtn(i)){dragFrom=i;isDragging=true;draggedMedia=mediaElements.splice(i,1)[0];}
+    }
+  });
+  const up=e=>{
+    if(e.pointerType!=='touch'||!fingers.has(e.pointerId))return;
+    fingers.delete(e.pointerId);if(fingers.size>0)return;
+    if(isDragging){dropDragged();touchTap=null;return;}
+    const t=touchTap;touchTap=null;
+    if(e.type==='pointerup'&&t&&!t.moved&&millis()-t.t<450)handleTap(t.x,t.y);
+  };
+  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
 }
 function handleTap(x,y){
   if(!mediaElements.length){document.getElementById('file-input').click();return;}
@@ -1653,8 +1660,12 @@ function handleTap(x,y){
   }
   lastTap={x,y,t:now};
 }
-function mouseDragged(){if(isDraggingSlider||isDraggingSplit)return;}
-function mouseReleased(){
+function mouseDragged(e){if(isTouchEv(e))return;if(isDraggingSlider||isDraggingSplit)return;}
+function mouseReleased(e){
+  if(isTouchEv(e))return;
+  dropDragged();
+}
+function dropDragged(){
   isDraggingSlider=false;if(!isDragging||!draggedMedia){isDragging=false;return;}
   const g=(gridCols&&gridRows)?{cols:gridCols,rows:gridRows}:bestGrid(mediaElements.length+1,width/height);
   const cw=width/g.cols,ch=height/g.rows;

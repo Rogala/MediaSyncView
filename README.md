@@ -45,9 +45,9 @@ https://github.com/user-attachments/assets/bcd13bc7-c193-42d2-a133-2462f99c12b8
 
 **Try it online:** https://rogala.github.io/MediaSyncView/MediaSyncView.html
 
-**Local / offline:** Download `MediaSyncView.html` and `p5.min.js` (v1.9.4, included in this repository) into the same folder and open the HTML file in any modern browser. If `p5.min.js` is missing, the page loads it from the official CDN automatically (internet required):
+**Local / offline:** Download `MediaSyncView.html` and `p5.min.js` (v2.4.0, included in this repository) into the same folder and open the HTML file in any modern browser. If `p5.min.js` is missing, the page loads it from the official CDN automatically (internet required):
 ```
-https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js
+https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js
 ```
 
 The UI fonts are loaded from Google Fonts. Without internet the page still works, using fallback system fonts.
@@ -176,10 +176,10 @@ To add a new language: copy any block in the `I18N` object inside the HTML file,
 `p5.min.js` is the graphics engine that powers MediaSyncView. It handles canvas rendering, synchronized drawing, zoom, and pan.
 
 - Developer: [Processing Foundation](https://p5js.org) (non-profit, USA)
-- Version: 1.9.4 (unmodified)
+- Version: 2.4.0 (unmodified)
 - License: [LGPL 2.1](https://github.com/processing/p5.js/blob/main/license.txt) — p5.js is distributed under its own license, separate from MediaSyncView's GPL-3.0
 - Size: ~1 MB
-- The library runs entirely in the browser — no data collection, no network access after load
+- The library runs entirely in the browser — no data collection. On start, p5.js 2.x tries to load its own error-message translations (`./<language>.json`, then from the jsDelivr CDN); a missing file is harmless
 
 MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it loads from the official CDN automatically.
 
@@ -192,6 +192,7 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 * **Gestures:** double tap for focus, two-finger pan, drag to reorder, tap the speaker / `x` on a file.
 * **New buttons:** A–B loop and trim menu (also on desktop), hold-to-swap A ⇄ B and Fullscreen on touch screens.
 * iPhone: videos play inline and the sound buttons work (`muted` instead of volume).
+* **p5.js updated from 1.9.4 to 2.4.0** (mouse and touch handling adapted to the new pointer-event API).
 * Help shows a touch gestures section on touch screens. On narrower desktop windows the panel wraps to a second row instead of scrolling.
 
 **03.12.2026 — v3.0.1**
