@@ -15,7 +15,9 @@ Drop multiple images or videos into the window. Everything stays in sync — pla
 - Synchronized playback and frame-stepping across all loaded videos
 - Synchronized zoom and pan — zoom in on one detail, all files follow (zoom follows the cursor; files of different resolutions stay aligned)
 - Split View for two-file comparison with a draggable divider
-- Difference mode — highlights pixel differences between two files
+- Difference mode — highlights pixel differences between two files; amplify ×1–×20 and heatmap view
+- Overlay mode — blend file B over file A with adjustable opacity
+- Hold `X` to instantly swap A and B (quick flicker comparison)
 - Tile comparison — 2×2 / 3×3 / 4×4 checkerboard of two files; hover a tile to peek at the other one
 - Loupe — circular magnifier (4×) for a single file
 - Annotation — draw over the view with a pencil (9 colors, adjustable size)
@@ -23,6 +25,12 @@ Drop multiple images or videos into the window. Everything stays in sync — pla
 - Focus mode — middle-click a file to expand it to the full canvas
 - Grid layout from 1 to 4 rows or automatic, up to 32 files at once; drag files to reorder
 - Playback speed control (0.1× to 2×), looping, global and per-video mute
+- Generation info — reads prompt, seed, steps, CFG, sampler, model, LoRA… from PNG files made in Automatic1111 / Forge / ComfyUI and highlights what differs between files
+- Per-video trim — shift a clip by frames to line up videos that start at different moments
+- A–B loop — repeat any part of the timeline
+- Record the comparison (including drawings) to MP4 / WebM
+- Paste images from the clipboard (Ctrl+V)
+- Touch: pinch to zoom, drag the split divider, draw with a finger or pen
 - File details on hover — resolution, megapixels, file size, format; duration and FPS for videos
 - Automatic FPS: read exactly from MP4/MOV headers, otherwise measured during playback
 - Offline-capable — `p5.min.js` is included in the repository
@@ -44,7 +52,7 @@ https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js
 
 The UI fonts are loaded from Google Fonts. Without internet the page still works, using fallback system fonts.
 
-**Loading files:** drag & drop files onto the canvas, click the empty canvas, press `O`, or use the Open button.
+**Loading files:** drag & drop files onto the canvas, click the empty canvas, press `O`, use the Open button, or paste an image with Ctrl+V.
 
 ### Mouse
 | Action | Result |
@@ -55,6 +63,8 @@ The UI fonts are loaded from Google Fonts. Without internet the page still works
 | Speaker icon in the bottom-right corner of a video | Mute / unmute that video |
 | Middle click | Focus mode on / off |
 | Drag the green divider | Move the split in Split View |
+| Pinch (touch) | Zoom |
+| Click a value in Generation info | Copy it |
 
 https://github.com/user-attachments/assets/b1ba0b5e-fc57-48ec-ac05-063f7ac86946
 
@@ -82,38 +92,48 @@ https://github.com/user-attachments/assets/3c3ec736-a75d-4366-97ba-30734cb4bfe8
 | Key | Action |
 |-----|--------|
 | `Space` | Play / Pause all |
-| `← →` | Step one frame |
-| `1` `2` `3` `4` | Grid rows |
-| `5` | Clear all |
+| `←` `→` or `,` `.` | Step one frame |
+| `Home` / `End` | Go to start / end (or A / B of the loop) |
+| `[` / `]` | Set A–B loop start / end |
+| `\` | Clear A–B loop |
+| `-` / `=` | Trim the video under the cursor by one frame (`Shift` — 10 frames); in comparison modes — file B |
+| `Backspace` | Reset trim of the video under the cursor |
 | `6` | Loop |
 | `7` | Playback speed |
-| `0` | Mute / unmute |
+| `0` | Mute / unmute all |
 
 ### View
 | Key | Action |
 |-----|--------|
 | `Scroll` | Zoom |
+| `1` `2` `3` `4` | Grid rows |
 | `8` | Loupe (single file only) |
-| `9` | Split view (2 files only) |
 | `F` / `F11` | Fullscreen |
 | `P` | Toggle panel |
+| `Middle click` | Focus on one file |
+| `Esc` | Exit annotation / loupe / focus, close dialogs |
 
-### New features
+### Compare (2 files)
 | Key | Action |
 |-----|--------|
-| `D` | Difference mode (2 files only) |
-| `Q` | Tile comparison (2 files only) |
-| `A` | Annotation / pencil |
-| `S` | Save screen as PNG |
+| `9` | Split view |
+| `D` | Difference (amplify / heatmap in its menu) |
+| `Q` | Tile comparison |
+| `B` | Overlay with opacity |
+| `X` (hold) | Swap A and B |
 
 ### Other
 | Key | Action |
 |-----|--------|
+| `I` | Generation info (PNG metadata) |
+| `A` | Annotation / pencil |
+| `S` | Save screen as PNG |
+| `R` | Start / stop video recording |
+| `Ctrl+V` | Paste image |
 | `O` | Open files |
+| `5` | Clear all |
 | `T` | Dark / light theme |
 | `H` | Help (press again to close) |
-| `Middle click` | Fullscreen focus on media |
-| `Esc` | Exit annotation / loupe / focus, close Help |
 
 Shortcuts are ignored while Ctrl, Alt or Cmd is held, so browser shortcuts (Ctrl+F, Ctrl+S, …) keep working.
 
@@ -154,6 +174,18 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 ---
 
 ### Key Updates:
+
+**03.12.2026 — v3.0**
+* **Generation info (I):** prompt, negative prompt, seed, steps, CFG, sampler, scheduler, model, LoRA, size from Automatic1111 / Forge / ComfyUI PNGs, side by side, with differences highlighted; click to copy.
+* **Difference mode:** amplify ×1–×20 and heatmap.
+* **Overlay mode (B):** blend two files with adjustable opacity. **Hold X** to swap A and B in any view.
+* **Per-video trim (− / =)** to align clips, and **A–B loop ([ / ])**; videos stay in sync during playback.
+* **Record video (R):** saves what is on the canvas, including drawings, as MP4 (or WebM).
+* **Paste images (Ctrl+V)**, **Home / End**, **, / .** for frame steps, a notice when the 32-file limit is reached.
+* Difference, tile and overlay modes follow zoom and pan.
+* Touch support: pinch to zoom, split divider and drawing work with fingers and pens.
+* New round per-video sound button.
+
 
 **03.12.2026 — v2.2**
 * **Zoom follows the cursor** in every grid cell and in Split View; pan stays consistent across files of different resolutions.

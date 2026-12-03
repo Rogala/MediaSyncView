@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- MediaSyncView v2.2 · https://github.com/Rogala/MediaSyncView -->
+<!-- MediaSyncView v3.0 · https://github.com/Rogala/MediaSyncView -->
 <!-- Based on MediaSyncer by WhatDreamsCost, GPL-3.0 · https://github.com/WhatDreamsCost/MediaSyncer -->
 <title>MediaSyncView</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -130,12 +130,34 @@ body.light #theme-btn:hover{background:#222;border-color:#222;box-shadow:none}
 body.fs-mode #fs-hint{opacity:1}
 body.panel-hidden #fs-hint{opacity:1}
 .pg{display:flex;align-items:center;gap:.36rem;flex-shrink:0}
+label.chk{display:flex;align-items:center;gap:.35rem;font-size:.72rem;font-weight:700;cursor:pointer;color:var(--text)}
+#rec-btn.recording{background:var(--red);color:#fff;border-color:transparent;animation:recpulse 1.2s infinite}
+@keyframes recpulse{50%{box-shadow:0 0 14px var(--glow-r)}}
+#rec-badge{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(220,38,38,.92);color:#fff;font-family:'JetBrains Mono',monospace;font-size:.75rem;font-weight:600;padding:.2rem .6rem;border-radius:1rem;z-index:20;display:none;pointer-events:none}
+body.recording #rec-badge{display:block}
+#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%) translateY(10px);background:var(--surface);border:1px solid var(--border);color:var(--text);padding:.5rem .9rem;border-radius:.5rem;font-size:.8rem;box-shadow:0 8px 32px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:10000;max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* Generation info panel */
+#meta-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+#meta-modal.open{display:flex}
+#meta-box{background:var(--surface);border:1px solid var(--border);border-radius:.8rem;padding:1rem 1.2rem;width:min(1100px,96vw);max-height:90vh;display:flex;flex-direction:column;gap:.6rem;box-shadow:0 24px 64px rgba(0,0,0,.6);position:relative}
+#meta-box h2{font-size:.95rem;color:var(--green);letter-spacing:.04em}
+#meta-scroll{overflow:auto;min-height:0}
+#meta-table{border-collapse:collapse;width:100%;font-size:.78rem}
+#meta-table th,#meta-table td{border-bottom:1px solid var(--border);padding:.35rem .5rem;text-align:left;vertical-align:top}
+#meta-table th{position:sticky;top:0;background:var(--surface);font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--blue)}
+#meta-table td.k{font-weight:700;white-space:nowrap;color:var(--muted)}
+#meta-table td.v{font-family:'JetBrains Mono',monospace;white-space:pre-wrap;word-break:break-word;cursor:copy}
+#meta-table tr.diff td.v{background:rgba(245,158,11,.12)}
+#meta-table tr.diff td.k{color:var(--orange)}
+#meta-foot{display:flex;gap:1rem;align-items:center;font-size:.72rem;color:var(--muted)}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="canvas-wrap">
     <div id="split-divider"></div>
+    <div id="rec-badge">● REC 00:00</div>
     <canvas id="annot-canvas"></canvas>
   </div>
   <div id="panel">
@@ -177,7 +199,23 @@ body.panel-hidden #fs-hint{opacity:1}
     <div class="sep"></div>
     <!-- New features -->
     <div class="pg">
-      <button id="diff-btn" class="btn btn-icon" data-i18n-title="t_diff" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></button>
+      <div class="popup-wrap" id="diff-wrap">
+        <button id="diff-btn" class="btn btn-icon" data-i18n-title="t_diff" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></button>
+        <div id="diff-menu" class="popup-menu">
+          <label class="lbl" data-i18n="diff_amp">Amplify</label>
+          <input type="range" id="diff-amp" min="1" max="20" value="1" step="1">
+          <span id="diff-amp-disp" class="popup-val">×1</span>
+          <label class="chk"><input type="checkbox" id="diff-heat"> <span data-i18n="diff_heat">Heatmap</span></label>
+        </div>
+      </div>
+      <div class="popup-wrap" id="blend-wrap">
+        <button id="blend-btn" class="btn btn-icon" data-i18n-title="t_blend" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="13" height="13" rx="2"/><rect x="8" y="8" width="13" height="13" rx="2" fill="currentColor" fill-opacity=".35"/></svg></button>
+        <div id="blend-menu" class="popup-menu">
+          <label class="lbl" data-i18n="blend_mix">B opacity</label>
+          <input type="range" id="blend-alpha" min="0" max="100" value="50" step="1">
+          <span id="blend-alpha-disp" class="popup-val">50%</span>
+        </div>
+      </div>
       <div class="popup-wrap" id="tile-wrap">
         <button id="tile-btn" class="btn btn-icon" data-i18n-title="t_tile" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></button>
         <div id="tile-menu" class="popup-menu">
@@ -207,6 +245,8 @@ body.panel-hidden #fs-hint{opacity:1}
     <div class="pg">
       <input type="file" id="file-input" multiple accept="video/*,image/jpeg,image/png,image/gif,image/webp,image/avif,image/svg+xml,image/bmp,image/x-icon,image/apng">
       <button id="import-btn" class="btn btn-icon" style="background:var(--blue);color:#fff;border-color:transparent" data-i18n-title="t_open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><polyline points="9 14 12 17 15 14"/></svg></button>
+      <button id="meta-btn" class="btn btn-icon" data-i18n-title="t_meta" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></button>
+      <button id="rec-btn" class="btn btn-icon" data-i18n-title="t_rec" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle class="rec-dot" cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/></svg></button>
       <button id="export-btn" class="btn btn-icon btn-purple" data-i18n-title="t_export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
       <button id="theme-btn" class="btn btn-icon" data-i18n-title="t_theme"></button>
       <button id="help-btn" class="btn btn-icon btn-orange" data-i18n-title="t_help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg></button>
@@ -214,6 +254,15 @@ body.panel-hidden #fs-hint{opacity:1}
   </div>
 </div>
 <div id="fs-hint" data-i18n="fs_hint"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="meta-modal" role="dialog" aria-modal="true">
+  <div id="meta-box">
+    <h2 id="meta-title" data-i18n="meta_title">Generation info</h2>
+    <button class="hclose" id="meta-close">✕</button>
+    <div id="meta-scroll"><table id="meta-table"></table></div>
+    <div id="meta-foot"><label class="chk"><input type="checkbox" id="meta-only-diff"> <span data-i18n="meta_only_diff">Only differences</span></label><span data-i18n="meta_copy_hint">Click a value to copy it</span></div>
+  </div>
+</div>
 <div id="help-modal" role="dialog" aria-modal="true">
   <div id="help-box">
     <h2 id="help-title"></h2>
@@ -227,32 +276,34 @@ body.panel-hidden #fs-hint{opacity:1}
 </div>
 <script>
 // === APP IDENTITY ===
-const APP_NAME='MediaSyncView',APP_VERSION='v2.2',APP_FOOT='Based on MediaSyncer by WhatDreamsCost, GPL-3.0';
+const APP_NAME='MediaSyncView',APP_VERSION='v3.0',APP_FOOT='Based on MediaSyncer by WhatDreamsCost, GPL-3.0';
 
 // === I18N ===
 const I18N={
-  en:{play:'Play',pause:'Pause',import:'Open',rows:'Rows',fps:'FPS',speed:'Speed',zoom:'Zoom',loop:'Loop',clear:'Clear all',panel:'Panel',theme:'Theme',help:'Help',split:'Split View',mute:'Mute all',diff:'Difference',tile:'Tile',annot:'Annotate',export_view:'Save screen',loupe:'Loupe',tile_grid:'Grid',diff_amp:'Amplify',annot_color:'Color',annot_size:'Size',annot_clear:'Clear drawing',row1:'Row 1',row2:'Row 2',row3:'Row 3',row4:'Row 4',fullscreen:'Fullscreen',toggle_panel:'Toggle panel',play_pause:'Play / Pause',frame_step:'Frame step',zoom_tip:'Zoom (scroll)',focus_media:'Focus on media',exit_focus:'Exit focus',k_playback:'Playback',k_view:'View',k_other:'Other',k_new:'New features',k_space:'Space',k_scroll:'Scroll',k_middle:'Middle click',open:'Open',save_screen:'Save screen',dragdrop:'Drag & Drop or click to import media',fs_hint:'F — exit fullscreen',help_title:'Shortcuts',t_loop:'Loop (6)',t_prev:'Prev frame',t_next:'Next frame',t_split:'Split View (9)',t_mute:'Mute all (0)',t_theme:'Theme (T)',t_help:'Help (H)',t_clear:'Clear all (5)',t_speed:'Speed (7)',t_loupe:'Loupe (8)',t_panel:'Panel (P)',t_diff:'Difference (D)',t_tile:'Tile comparison (Q)',t_annot:'Annotate (A)',t_export:'Save screen (S)',t_open:'Open (O)',esc_exit:'Esc to exit',info_duration:'Duration',info_fps_play:'play to detect',
-    keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  de:{play:'Abspielen',pause:'Pause',import:'Öffnen',rows:'Zeilen',fps:'FPS',speed:'Geschw.',zoom:'Zoom',loop:'Wiederholen',clear:'Alles löschen',panel:'Panel',theme:'Design',help:'Hilfe',split:'Geteilte Ansicht',mute:'Stummschalten',diff:'Differenz',tile:'Kacheln',annot:'Zeichnen',export_view:'Bildschirm speichern',loupe:'Lupe',tile_grid:'Raster',diff_amp:'Verstärken',annot_color:'Farbe',annot_size:'Größe',annot_clear:'Zeichnung löschen',row1:'Zeile 1',row2:'Zeile 2',row3:'Zeile 3',row4:'Zeile 4',fullscreen:'Vollbild',toggle_panel:'Panel ein/aus',play_pause:'Abspielen / Pause',frame_step:'Bild für Bild',zoom_tip:'Zoom (Mausrad)',focus_media:'Fokus auf Medium',exit_focus:'Fokus beenden',k_playback:'Wiedergabe',k_view:'Ansicht',k_other:'Sonstiges',k_new:'Neue Funktionen',k_space:'Leertaste',k_scroll:'Mausrad',k_middle:'Mittlere Maustaste',open:'Öffnen',save_screen:'Bildschirm speichern',dragdrop:'Medien hierher ziehen oder klicken',fs_hint:'F — Vollbild beenden',help_title:'Tastenkürzel',t_loop:'Wiederholen (6)',t_prev:'Vorheriges Bild',t_next:'Nächstes Bild',t_split:'Geteilte Ansicht (9)',t_mute:'Alle stummschalten (0)',t_theme:'Design (T)',t_help:'Hilfe (H)',t_clear:'Alles löschen (5)',t_speed:'Geschwindigkeit (7)',t_loupe:'Lupe (8)',t_panel:'Panel (P)',t_diff:'Differenzmodus (D)',t_tile:'Kachelvergleich (Q)',t_annot:'Zeichnen (A)',t_export:'Bildschirm speichern (S)',t_open:'Öffnen (O)',esc_exit:'Esc zum Beenden',info_duration:'Dauer',info_fps_play:'zum Erkennen abspielen',
-    keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  fr:{play:'Lire',pause:'Pause',import:'Ouvrir',rows:'Lignes',fps:'FPS',speed:'Vitesse',zoom:'Zoom',loop:'Boucle',clear:'Tout effacer',panel:'Panneau',theme:'Thème',help:'Aide',split:'Vue partagée',mute:'Couper le son',diff:'Différence',tile:'Mosaïque',annot:'Annoter',export_view:'Sauvegarder l\'écran',loupe:'Loupe',tile_grid:'Grille',diff_amp:'Amplifier',annot_color:'Couleur',annot_size:'Taille',annot_clear:'Effacer dessin',row1:'Ligne 1',row2:'Ligne 2',row3:'Ligne 3',row4:'Ligne 4',fullscreen:'Plein écran',toggle_panel:'Afficher/masquer le panneau',play_pause:'Lecture / Pause',frame_step:'Image par image',zoom_tip:'Zoom (molette)',focus_media:'Focus sur le média',exit_focus:'Quitter le focus',k_playback:'Lecture',k_view:'Affichage',k_other:'Autre',k_new:'Nouveautés',k_space:'Espace',k_scroll:'Molette',k_middle:'Clic central',open:'Ouvrir',save_screen:'Sauvegarder l\'écran',dragdrop:'Glisser-déposer ou cliquer pour importer',fs_hint:'F — quitter le plein écran',help_title:'Raccourcis',t_loop:'Boucle (6)',t_prev:'Image préc.',t_next:'Image suiv.',t_split:'Vue partagée (9)',t_mute:'Couper le son (0)',t_theme:'Thème (T)',t_help:'Aide (H)',t_clear:'Tout effacer (5)',t_speed:'Vitesse (7)',t_loupe:'Loupe (8)',t_panel:'Panneau (P)',t_diff:'Mode différence (D)',t_tile:'Comparaison en mosaïque (Q)',t_annot:'Annoter (A)',t_export:'Sauvegarder l\'écran (S)',t_open:'Ouvrir (O)',esc_exit:'Échap pour quitter',info_duration:'Durée',info_fps_play:'lire pour détecter',
-    keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  es:{play:'Reproducir',pause:'Pausa',import:'Abrir',rows:'Filas',fps:'FPS',speed:'Velocidad',zoom:'Zoom',loop:'Bucle',clear:'Borrar todo',panel:'Panel',theme:'Tema',help:'Ayuda',split:'Vista dividida',mute:'Silenciar',diff:'Diferencia',tile:'Mosaico',annot:'Anotar',export_view:'Guardar pantalla',loupe:'Lupa',tile_grid:'Cuadrícula',diff_amp:'Amplificar',annot_color:'Color',annot_size:'Tamaño',annot_clear:'Borrar dibujo',row1:'Fila 1',row2:'Fila 2',row3:'Fila 3',row4:'Fila 4',fullscreen:'Pantalla completa',toggle_panel:'Mostrar/ocultar panel',play_pause:'Reproducir / Pausa',frame_step:'Fotograma a fotograma',zoom_tip:'Zoom (rueda)',focus_media:'Enfocar archivo',exit_focus:'Salir del foco',k_playback:'Reproducción',k_view:'Vista',k_other:'Otro',k_new:'Novedades',k_space:'Espacio',k_scroll:'Rueda',k_middle:'Clic central',open:'Abrir',save_screen:'Guardar pantalla',dragdrop:'Arrastra o haz clic para importar',fs_hint:'F — salir de pantalla completa',help_title:'Atajos',t_loop:'Bucle (6)',t_prev:'Fotograma ant.',t_next:'Fotograma sig.',t_split:'Vista dividida (9)',t_mute:'Silenciar todo (0)',t_theme:'Tema (T)',t_help:'Ayuda (H)',t_clear:'Borrar todo (5)',t_speed:'Velocidad (7)',t_loupe:'Lupa (8)',t_panel:'Panel (P)',t_diff:'Modo diferencia (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Anotar (A)',t_export:'Guardar pantalla (S)',t_open:'Abrir (O)',esc_exit:'Esc para salir',info_duration:'Duración',info_fps_play:'reproducir para detectar',
-    keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  it:{play:'Riproduci',pause:'Pausa',import:'Apri',rows:'Righe',fps:'FPS',speed:'Velocità',zoom:'Zoom',loop:'Ripeti',clear:'Cancella tutto',panel:'Pannello',theme:'Tema',help:'Aiuto',split:'Vista divisa',mute:'Silenzia',diff:'Differenza',tile:'Mosaico',annot:'Annota',export_view:'Salva schermata',loupe:'Lente',tile_grid:'Griglia',diff_amp:'Amplifica',annot_color:'Colore',annot_size:'Dimensione',annot_clear:'Cancella disegno',row1:'Riga 1',row2:'Riga 2',row3:'Riga 3',row4:'Riga 4',fullscreen:'Schermo intero',toggle_panel:'Mostra/nascondi pannello',play_pause:'Riproduci / Pausa',frame_step:'Fotogramma per fotogramma',zoom_tip:'Zoom (rotella)',focus_media:'Focus sul media',exit_focus:'Esci dal focus',k_playback:'Riproduzione',k_view:'Vista',k_other:'Altro',k_new:'Novità',k_space:'Spazio',k_scroll:'Rotella',k_middle:'Clic centrale',open:'Apri',save_screen:'Salva schermata',dragdrop:'Trascina o clicca per importare',fs_hint:'F — esci dallo schermo intero',help_title:'Scorciatoie',t_loop:'Ripeti (6)',t_prev:'Fotogr. prec.',t_next:'Fotogr. succ.',t_split:'Vista divisa (9)',t_mute:'Silenzia tutto (0)',t_theme:'Tema (T)',t_help:'Aiuto (H)',t_clear:'Cancella tutto (5)',t_speed:'Velocità (7)',t_loupe:'Lente (8)',t_panel:'Pannello (P)',t_diff:'Modalità differenza (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Annota (A)',t_export:'Salva schermata (S)',t_open:'Apri (O)',esc_exit:'Esc per uscire',info_duration:'Durata',info_fps_play:'riproduci per rilevare',
-    keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  pt:{play:'Reproduzir',pause:'Pausa',import:'Abrir',rows:'Linhas',fps:'FPS',speed:'Veloc.',zoom:'Zoom',loop:'Loop',clear:'Limpar tudo',panel:'Painel',theme:'Tema',help:'Ajuda',split:'Tela dividida',mute:'Silenciar',diff:'Diferença',tile:'Mosaico',annot:'Anotar',export_view:'Salvar tela',loupe:'Lupa',tile_grid:'Grade',diff_amp:'Amplificar',annot_color:'Cor',annot_size:'Tamanho',annot_clear:'Limpar desenho',row1:'Linha 1',row2:'Linha 2',row3:'Linha 3',row4:'Linha 4',fullscreen:'Tela cheia',toggle_panel:'Mostrar/ocultar painel',play_pause:'Reproduzir / Pausa',frame_step:'Frame a frame',zoom_tip:'Zoom (roda do mouse)',focus_media:'Foco na mídia',exit_focus:'Sair do foco',k_playback:'Reprodução',k_view:'Visualização',k_other:'Outros',k_new:'Novidades',k_space:'Espaço',k_scroll:'Roda do mouse',k_middle:'Botão do meio',open:'Abrir',save_screen:'Salvar tela',dragdrop:'Arraste ou clique para importar mídia',fs_hint:'F — sair da tela cheia',help_title:'Atalhos',t_loop:'Loop (6)',t_prev:'Frame ant.',t_next:'Próx. frame',t_split:'Tela dividida (9)',t_mute:'Silenciar (0)',t_theme:'Tema (T)',t_help:'Ajuda (H)',t_clear:'Limpar tudo (5)',t_speed:'Velocidade (7)',t_loupe:'Lupa (8)',t_panel:'Painel (P)',t_diff:'Modo diferença (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Anotar (A)',t_export:'Salvar tela (S)',t_open:'Abrir (O)',esc_exit:'Esc para sair',info_duration:'Duração',info_fps_play:'reproduza para detectar',
-    keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  zh:{play:'播放',pause:'暂停',import:'打开',rows:'行',fps:'帧率',speed:'速度',zoom:'缩放',loop:'循环',clear:'清除全部',panel:'面板',theme:'主题',help:'帮助',split:'分屏',mute:'静音',diff:'差异',tile:'拼贴',annot:'标注',export_view:'保存截图',loupe:'放大镜',tile_grid:'网格',diff_amp:'放大',annot_color:'颜色',annot_size:'大小',annot_clear:'清除绘图',row1:'第1行',row2:'第2行',row3:'第3行',row4:'第4行',fullscreen:'全屏',toggle_panel:'显示/隐藏面板',play_pause:'播放 / 暂停',frame_step:'逐帧',zoom_tip:'缩放（滚轮）',focus_media:'聚焦媒体',exit_focus:'退出聚焦',k_playback:'播放',k_view:'视图',k_other:'其他',k_new:'新功能',k_space:'空格',k_scroll:'滚轮',k_middle:'中键点击',open:'打开',save_screen:'保存截图',dragdrop:'拖放或点击导入媒体',fs_hint:'F — 退出全屏',help_title:'快捷键',t_loop:'循环 (6)',t_prev:'上一帧',t_next:'下一帧',t_split:'分屏 (9)',t_mute:'静音 (0)',t_theme:'主题 (T)',t_help:'帮助 (H)',t_clear:'清除全部 (5)',t_speed:'速度 (7)',t_loupe:'放大镜 (8)',t_panel:'面板 (P)',t_diff:'差异模式 (D)',t_tile:'拼贴比较 (Q)',t_annot:'标注 (A)',t_export:'保存截图 (S)',t_open:'打开 (O)',esc_exit:'按 Esc 退出',info_duration:'时长',info_fps_play:'播放以检测',
-    keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  ja:{play:'再生',pause:'一時停止',import:'開く',rows:'行',fps:'FPS',speed:'速度',zoom:'ズーム',loop:'ループ',clear:'クリア',panel:'パネル',theme:'テーマ',help:'ヘルプ',split:'分割表示',mute:'ミュート',diff:'差分',tile:'タイル',annot:'注釈',export_view:'画面を保存',loupe:'ルーペ',tile_grid:'グリッド',diff_amp:'強調',annot_color:'色',annot_size:'サイズ',annot_clear:'描画を消去',row1:'1行',row2:'2行',row3:'3行',row4:'4行',fullscreen:'全画面',toggle_panel:'パネル表示切替',play_pause:'再生 / 一時停止',frame_step:'フレーム移動',zoom_tip:'ズーム（スクロール）',focus_media:'メディアにフォーカス',exit_focus:'フォーカス解除',k_playback:'再生',k_view:'表示',k_other:'その他',k_new:'新機能',k_space:'Space',k_scroll:'スクロール',k_middle:'中ボタンクリック',open:'開く',save_screen:'画面を保存',dragdrop:'ドラッグ＆ドロップ、またはクリックしてメディアを追加',fs_hint:'F — 全画面を終了',help_title:'ショートカット',t_loop:'ループ (6)',t_prev:'前のフレーム',t_next:'次のフレーム',t_split:'分割表示 (9)',t_mute:'ミュート (0)',t_theme:'テーマ (T)',t_help:'ヘルプ (H)',t_clear:'クリア (5)',t_speed:'速度 (7)',t_loupe:'ルーペ (8)',t_panel:'パネル (P)',t_diff:'差分モード (D)',t_tile:'タイル比較 (Q)',t_annot:'注釈 (A)',t_export:'画面を保存 (S)',t_open:'開く (O)',esc_exit:'Escで終了',info_duration:'長さ',info_fps_play:'再生して検出',
-    keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]},
-  uk:{play:'Пуск',pause:'Пауза',import:'Відкрити',rows:'Рядки',fps:'FPS',speed:'Швидк.',zoom:'Масштаб',loop:'Повтор',clear:'Очистити',panel:'Панель',theme:'Тема',help:'Довідка',split:'Розділений екран',mute:'Звук вкл/викл',diff:'Різниця',tile:'Тайли',annot:'Малювання',export_view:'Зберегти екран',loupe:'Лупа',tile_grid:'Сітка',diff_amp:'Чутливість',annot_color:'Колір',annot_size:'Розмір',annot_clear:'Очистити малюнок',row1:'1 рядок',row2:'2 рядки',row3:'3 рядки',row4:'4 рядки',fullscreen:'Повний екран',toggle_panel:'Сховати/показати панель',play_pause:'Пуск / Пауза',frame_step:'Покадрово',zoom_tip:'Масштаб (коліщатко)',focus_media:'Розгорнути медіа',exit_focus:'Вийти з фокусу',k_playback:'Відтворення',k_view:'Вигляд',k_other:'Інше',k_new:'Нові функції',k_space:'Пробіл',k_scroll:'Коліщатко',k_middle:'Середня кнопка',open:'Відкрити',save_screen:'Зберегти екран',dragdrop:'Перетягніть або натисніть для імпорту',fs_hint:'F — вийти з повноекранного режиму',help_title:'Гарячі клавіші',t_loop:'Повтор (6)',t_prev:'Попередній кадр',t_next:'Наступний кадр',t_split:'Розділений екран (9)',t_mute:'Звук вкл/викл (0)',t_theme:'Тема (T)',t_help:'Довідка (H)',t_clear:'Очистити (5)',t_speed:'Швидкість (7)',t_loupe:'Лупа (8)',t_panel:'Панель (P)',t_diff:'Режим різниці (D)',t_tile:'Порівняння тайлами (Q)',t_annot:'Малювання (A)',t_export:'Зберегти екран (S)',t_open:'Відкрити (O)',esc_exit:'Esc — вихід',info_duration:'Тривалість',info_fps_play:'відтворіть для визначення',
-    keys:[['k_playback',null],['k_space','play_pause'],['k_scroll','zoom_tip'],['← →','frame_step'],['1','row1'],['2','row2'],['3','row3'],['4','row4'],['5','clear'],['6','loop'],['7','speed'],['8','loupe'],['9','split'],['0','mute'],['k_view',null],['F / F11','fullscreen'],['P','toggle_panel'],['k_new',null],['D','diff'],['Q','tile'],['A','annot'],['S','save_screen'],['k_other',null],['O','open'],['T','theme'],['H','help'],['k_middle','focus_media'],['Esc','exit_focus']]}
+  en:{play:'Play',pause:'Pause',import:'Open',rows:'Rows',fps:'FPS',speed:'Speed',zoom:'Zoom',loop:'Loop',clear:'Clear all',panel:'Panel',theme:'Theme',help:'Help',split:'Split View',mute:'Mute all',diff:'Difference',tile:'Tile',annot:'Annotate',export_view:'Save screen',loupe:'Loupe',tile_grid:'Grid',diff_amp:'Amplify',annot_color:'Color',annot_size:'Size',annot_clear:'Clear drawing',row1:'Row 1',row2:'Row 2',row3:'Row 3',row4:'Row 4',fullscreen:'Fullscreen',toggle_panel:'Toggle panel',play_pause:'Play / Pause',frame_step:'Frame step',zoom_tip:'Zoom (scroll)',focus_media:'Focus on media',exit_focus:'Exit focus',k_playback:'Playback',k_view:'View',k_other:'Other',k_new:'New features',k_space:'Space',k_scroll:'Scroll',k_middle:'Middle click',open:'Open',save_screen:'Save screen',dragdrop:'Drag & Drop or click to import media',fs_hint:'F — exit fullscreen',help_title:'Shortcuts',t_loop:'Loop (6)',t_prev:'Prev frame',t_next:'Next frame',t_split:'Split View (9)',t_mute:'Mute all (0)',t_theme:'Theme (T)',t_help:'Help (H)',t_clear:'Clear all (5)',t_speed:'Speed (7)',t_loupe:'Loupe (8)',t_panel:'Panel (P)',t_diff:'Difference (D)',t_tile:'Tile comparison (Q)',t_annot:'Annotate (A)',t_export:'Save screen (S)',t_open:'Open (O)',esc_exit:'Esc to exit',info_duration:'Duration',info_fps_play:'play to detect',diff_heat:'Heatmap',blend:'Overlay',t_blend:'Overlay (B)',blend_mix:'B opacity',t_meta:'Generation info (I)',meta_title:'Generation info',meta_only_diff:'Only differences',meta_copy_hint:'Click a value to copy it',meta_none:'No generation data found (PNG from A1111 / Forge / ComfyUI)',copied:'Copied',t_rec:'Record video (R)',rec:'Record video',rec_saved:'Video saved',rec_unsupported:'Video recording is not supported in this browser',trim:'Trim',trim_desc:'Trim video under cursor (Shift ×10)',trim_reset:'Reset trim',ab_a:'Loop start (A)',ab_b:'Loop end (B)',ab_clear:'Clear A–B loop',swap_hold:'Hold: swap A / B',paste:'Paste image',home_end:'Start / end',max_files:'Maximum 32 files',k_compare:'Compare (2 files)',rows_keys:'Grid rows'},
+  de:{play:'Abspielen',pause:'Pause',import:'Öffnen',rows:'Zeilen',fps:'FPS',speed:'Geschw.',zoom:'Zoom',loop:'Wiederholen',clear:'Alles löschen',panel:'Panel',theme:'Design',help:'Hilfe',split:'Geteilte Ansicht',mute:'Stummschalten',diff:'Differenz',tile:'Kacheln',annot:'Zeichnen',export_view:'Bildschirm speichern',loupe:'Lupe',tile_grid:'Raster',diff_amp:'Verstärken',annot_color:'Farbe',annot_size:'Größe',annot_clear:'Zeichnung löschen',row1:'Zeile 1',row2:'Zeile 2',row3:'Zeile 3',row4:'Zeile 4',fullscreen:'Vollbild',toggle_panel:'Panel ein/aus',play_pause:'Abspielen / Pause',frame_step:'Bild für Bild',zoom_tip:'Zoom (Mausrad)',focus_media:'Fokus auf Medium',exit_focus:'Fokus beenden',k_playback:'Wiedergabe',k_view:'Ansicht',k_other:'Sonstiges',k_new:'Neue Funktionen',k_space:'Leertaste',k_scroll:'Mausrad',k_middle:'Mittlere Maustaste',open:'Öffnen',save_screen:'Bildschirm speichern',dragdrop:'Medien hierher ziehen oder klicken',fs_hint:'F — Vollbild beenden',help_title:'Tastenkürzel',t_loop:'Wiederholen (6)',t_prev:'Vorheriges Bild',t_next:'Nächstes Bild',t_split:'Geteilte Ansicht (9)',t_mute:'Alle stummschalten (0)',t_theme:'Design (T)',t_help:'Hilfe (H)',t_clear:'Alles löschen (5)',t_speed:'Geschwindigkeit (7)',t_loupe:'Lupe (8)',t_panel:'Panel (P)',t_diff:'Differenzmodus (D)',t_tile:'Kachelvergleich (Q)',t_annot:'Zeichnen (A)',t_export:'Bildschirm speichern (S)',t_open:'Öffnen (O)',esc_exit:'Esc zum Beenden',info_duration:'Dauer',info_fps_play:'zum Erkennen abspielen',diff_heat:'Heatmap',blend:'Überblenden',t_blend:'Überblenden (B)',blend_mix:'Deckkraft B',t_meta:'Generierungsdaten (I)',meta_title:'Generierungsdaten',meta_only_diff:'Nur Unterschiede',meta_copy_hint:'Klick auf einen Wert kopiert ihn',meta_none:'Keine Generierungsdaten gefunden (PNG aus A1111 / Forge / ComfyUI)',copied:'Kopiert',t_rec:'Video aufnehmen (R)',rec:'Video aufnehmen',rec_saved:'Video gespeichert',rec_unsupported:'Videoaufnahme wird von diesem Browser nicht unterstützt',trim:'Versatz',trim_desc:'Video unter dem Cursor versetzen (Shift ×10)',trim_reset:'Versatz zurücksetzen',ab_a:'Schleifenstart (A)',ab_b:'Schleifenende (B)',ab_clear:'A–B-Schleife löschen',swap_hold:'Halten: A / B tauschen',paste:'Bild einfügen',home_end:'Anfang / Ende',max_files:'Maximal 32 Dateien',k_compare:'Vergleich (2 Dateien)',rows_keys:'Rasterzeilen'},
+  fr:{play:'Lire',pause:'Pause',import:'Ouvrir',rows:'Lignes',fps:'FPS',speed:'Vitesse',zoom:'Zoom',loop:'Boucle',clear:'Tout effacer',panel:'Panneau',theme:'Thème',help:'Aide',split:'Vue partagée',mute:'Couper le son',diff:'Différence',tile:'Mosaïque',annot:'Annoter',export_view:'Sauvegarder l\'écran',loupe:'Loupe',tile_grid:'Grille',diff_amp:'Amplifier',annot_color:'Couleur',annot_size:'Taille',annot_clear:'Effacer dessin',row1:'Ligne 1',row2:'Ligne 2',row3:'Ligne 3',row4:'Ligne 4',fullscreen:'Plein écran',toggle_panel:'Afficher/masquer le panneau',play_pause:'Lecture / Pause',frame_step:'Image par image',zoom_tip:'Zoom (molette)',focus_media:'Focus sur le média',exit_focus:'Quitter le focus',k_playback:'Lecture',k_view:'Affichage',k_other:'Autre',k_new:'Nouveautés',k_space:'Espace',k_scroll:'Molette',k_middle:'Clic central',open:'Ouvrir',save_screen:'Sauvegarder l\'écran',dragdrop:'Glisser-déposer ou cliquer pour importer',fs_hint:'F — quitter le plein écran',help_title:'Raccourcis',t_loop:'Boucle (6)',t_prev:'Image préc.',t_next:'Image suiv.',t_split:'Vue partagée (9)',t_mute:'Couper le son (0)',t_theme:'Thème (T)',t_help:'Aide (H)',t_clear:'Tout effacer (5)',t_speed:'Vitesse (7)',t_loupe:'Loupe (8)',t_panel:'Panneau (P)',t_diff:'Mode différence (D)',t_tile:'Comparaison en mosaïque (Q)',t_annot:'Annoter (A)',t_export:'Sauvegarder l\'écran (S)',t_open:'Ouvrir (O)',esc_exit:'Échap pour quitter',info_duration:'Durée',info_fps_play:'lire pour détecter',diff_heat:'Carte thermique',blend:'Superposition',t_blend:'Superposition (B)',blend_mix:'Opacité de B',t_meta:'Infos de génération (I)',meta_title:'Infos de génération',meta_only_diff:'Différences uniquement',meta_copy_hint:'Cliquez sur une valeur pour la copier',meta_none:'Aucune donnée de génération (PNG de A1111 / Forge / ComfyUI)',copied:'Copié',t_rec:'Enregistrer une vidéo (R)',rec:'Enregistrer une vidéo',rec_saved:'Vidéo enregistrée',rec_unsupported:'L\'enregistrement vidéo n\'est pas pris en charge par ce navigateur',trim:'Décalage',trim_desc:'Décaler la vidéo sous le curseur (Maj ×10)',trim_reset:'Réinitialiser le décalage',ab_a:'Début de boucle (A)',ab_b:'Fin de boucle (B)',ab_clear:'Effacer la boucle A–B',swap_hold:'Maintenir : échanger A / B',paste:'Coller une image',home_end:'Début / fin',max_files:'32 fichiers maximum',k_compare:'Comparer (2 fichiers)',rows_keys:'Lignes de la grille'},
+  es:{play:'Reproducir',pause:'Pausa',import:'Abrir',rows:'Filas',fps:'FPS',speed:'Velocidad',zoom:'Zoom',loop:'Bucle',clear:'Borrar todo',panel:'Panel',theme:'Tema',help:'Ayuda',split:'Vista dividida',mute:'Silenciar',diff:'Diferencia',tile:'Mosaico',annot:'Anotar',export_view:'Guardar pantalla',loupe:'Lupa',tile_grid:'Cuadrícula',diff_amp:'Amplificar',annot_color:'Color',annot_size:'Tamaño',annot_clear:'Borrar dibujo',row1:'Fila 1',row2:'Fila 2',row3:'Fila 3',row4:'Fila 4',fullscreen:'Pantalla completa',toggle_panel:'Mostrar/ocultar panel',play_pause:'Reproducir / Pausa',frame_step:'Fotograma a fotograma',zoom_tip:'Zoom (rueda)',focus_media:'Enfocar archivo',exit_focus:'Salir del foco',k_playback:'Reproducción',k_view:'Vista',k_other:'Otro',k_new:'Novedades',k_space:'Espacio',k_scroll:'Rueda',k_middle:'Clic central',open:'Abrir',save_screen:'Guardar pantalla',dragdrop:'Arrastra o haz clic para importar',fs_hint:'F — salir de pantalla completa',help_title:'Atajos',t_loop:'Bucle (6)',t_prev:'Fotograma ant.',t_next:'Fotograma sig.',t_split:'Vista dividida (9)',t_mute:'Silenciar todo (0)',t_theme:'Tema (T)',t_help:'Ayuda (H)',t_clear:'Borrar todo (5)',t_speed:'Velocidad (7)',t_loupe:'Lupa (8)',t_panel:'Panel (P)',t_diff:'Modo diferencia (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Anotar (A)',t_export:'Guardar pantalla (S)',t_open:'Abrir (O)',esc_exit:'Esc para salir',info_duration:'Duración',info_fps_play:'reproducir para detectar',diff_heat:'Mapa de calor',blend:'Superposición',t_blend:'Superposición (B)',blend_mix:'Opacidad de B',t_meta:'Datos de generación (I)',meta_title:'Datos de generación',meta_only_diff:'Solo diferencias',meta_copy_hint:'Haz clic en un valor para copiarlo',meta_none:'No hay datos de generación (PNG de A1111 / Forge / ComfyUI)',copied:'Copiado',t_rec:'Grabar vídeo (R)',rec:'Grabar vídeo',rec_saved:'Vídeo guardado',rec_unsupported:'Este navegador no permite grabar vídeo',trim:'Desfase',trim_desc:'Desfasar el vídeo bajo el cursor (Mayús ×10)',trim_reset:'Restablecer desfase',ab_a:'Inicio del bucle (A)',ab_b:'Fin del bucle (B)',ab_clear:'Borrar bucle A–B',swap_hold:'Mantener: intercambiar A / B',paste:'Pegar imagen',home_end:'Inicio / fin',max_files:'Máximo 32 archivos',k_compare:'Comparar (2 archivos)',rows_keys:'Filas de la cuadrícula'},
+  it:{play:'Riproduci',pause:'Pausa',import:'Apri',rows:'Righe',fps:'FPS',speed:'Velocità',zoom:'Zoom',loop:'Ripeti',clear:'Cancella tutto',panel:'Pannello',theme:'Tema',help:'Aiuto',split:'Vista divisa',mute:'Silenzia',diff:'Differenza',tile:'Mosaico',annot:'Annota',export_view:'Salva schermata',loupe:'Lente',tile_grid:'Griglia',diff_amp:'Amplifica',annot_color:'Colore',annot_size:'Dimensione',annot_clear:'Cancella disegno',row1:'Riga 1',row2:'Riga 2',row3:'Riga 3',row4:'Riga 4',fullscreen:'Schermo intero',toggle_panel:'Mostra/nascondi pannello',play_pause:'Riproduci / Pausa',frame_step:'Fotogramma per fotogramma',zoom_tip:'Zoom (rotella)',focus_media:'Focus sul media',exit_focus:'Esci dal focus',k_playback:'Riproduzione',k_view:'Vista',k_other:'Altro',k_new:'Novità',k_space:'Spazio',k_scroll:'Rotella',k_middle:'Clic centrale',open:'Apri',save_screen:'Salva schermata',dragdrop:'Trascina o clicca per importare',fs_hint:'F — esci dallo schermo intero',help_title:'Scorciatoie',t_loop:'Ripeti (6)',t_prev:'Fotogr. prec.',t_next:'Fotogr. succ.',t_split:'Vista divisa (9)',t_mute:'Silenzia tutto (0)',t_theme:'Tema (T)',t_help:'Aiuto (H)',t_clear:'Cancella tutto (5)',t_speed:'Velocità (7)',t_loupe:'Lente (8)',t_panel:'Pannello (P)',t_diff:'Modalità differenza (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Annota (A)',t_export:'Salva schermata (S)',t_open:'Apri (O)',esc_exit:'Esc per uscire',info_duration:'Durata',info_fps_play:'riproduci per rilevare',diff_heat:'Mappa di calore',blend:'Sovrapposizione',t_blend:'Sovrapposizione (B)',blend_mix:'Opacità di B',t_meta:'Dati di generazione (I)',meta_title:'Dati di generazione',meta_only_diff:'Solo differenze',meta_copy_hint:'Clicca su un valore per copiarlo',meta_none:'Nessun dato di generazione (PNG da A1111 / Forge / ComfyUI)',copied:'Copiato',t_rec:'Registra video (R)',rec:'Registra video',rec_saved:'Video salvato',rec_unsupported:'La registrazione video non è supportata da questo browser',trim:'Sfasamento',trim_desc:'Sfasa il video sotto il cursore (Maiusc ×10)',trim_reset:'Azzera sfasamento',ab_a:'Inizio loop (A)',ab_b:'Fine loop (B)',ab_clear:'Cancella loop A–B',swap_hold:'Tieni premuto: scambia A / B',paste:'Incolla immagine',home_end:'Inizio / fine',max_files:'Massimo 32 file',k_compare:'Confronto (2 file)',rows_keys:'Righe della griglia'},
+  pt:{play:'Reproduzir',pause:'Pausa',import:'Abrir',rows:'Linhas',fps:'FPS',speed:'Veloc.',zoom:'Zoom',loop:'Loop',clear:'Limpar tudo',panel:'Painel',theme:'Tema',help:'Ajuda',split:'Tela dividida',mute:'Silenciar',diff:'Diferença',tile:'Mosaico',annot:'Anotar',export_view:'Salvar tela',loupe:'Lupa',tile_grid:'Grade',diff_amp:'Amplificar',annot_color:'Cor',annot_size:'Tamanho',annot_clear:'Limpar desenho',row1:'Linha 1',row2:'Linha 2',row3:'Linha 3',row4:'Linha 4',fullscreen:'Tela cheia',toggle_panel:'Mostrar/ocultar painel',play_pause:'Reproduzir / Pausa',frame_step:'Frame a frame',zoom_tip:'Zoom (roda do mouse)',focus_media:'Foco na mídia',exit_focus:'Sair do foco',k_playback:'Reprodução',k_view:'Visualização',k_other:'Outros',k_new:'Novidades',k_space:'Espaço',k_scroll:'Roda do mouse',k_middle:'Botão do meio',open:'Abrir',save_screen:'Salvar tela',dragdrop:'Arraste ou clique para importar mídia',fs_hint:'F — sair da tela cheia',help_title:'Atalhos',t_loop:'Loop (6)',t_prev:'Frame ant.',t_next:'Próx. frame',t_split:'Tela dividida (9)',t_mute:'Silenciar (0)',t_theme:'Tema (T)',t_help:'Ajuda (H)',t_clear:'Limpar tudo (5)',t_speed:'Velocidade (7)',t_loupe:'Lupa (8)',t_panel:'Painel (P)',t_diff:'Modo diferença (D)',t_tile:'Mosaico comparativo (Q)',t_annot:'Anotar (A)',t_export:'Salvar tela (S)',t_open:'Abrir (O)',esc_exit:'Esc para sair',info_duration:'Duração',info_fps_play:'reproduza para detectar',diff_heat:'Mapa de calor',blend:'Sobreposição',t_blend:'Sobreposição (B)',blend_mix:'Opacidade de B',t_meta:'Dados de geração (I)',meta_title:'Dados de geração',meta_only_diff:'Só diferenças',meta_copy_hint:'Clique num valor para copiá-lo',meta_none:'Nenhum dado de geração (PNG do A1111 / Forge / ComfyUI)',copied:'Copiado',t_rec:'Gravar vídeo (R)',rec:'Gravar vídeo',rec_saved:'Vídeo salvo',rec_unsupported:'Este navegador não suporta gravação de vídeo',trim:'Deslocamento',trim_desc:'Deslocar o vídeo sob o cursor (Shift ×10)',trim_reset:'Zerar deslocamento',ab_a:'Início do loop (A)',ab_b:'Fim do loop (B)',ab_clear:'Limpar loop A–B',swap_hold:'Segurar: trocar A / B',paste:'Colar imagem',home_end:'Início / fim',max_files:'Máximo de 32 arquivos',k_compare:'Comparar (2 arquivos)',rows_keys:'Linhas da grade'},
+  zh:{play:'播放',pause:'暂停',import:'打开',rows:'行',fps:'帧率',speed:'速度',zoom:'缩放',loop:'循环',clear:'清除全部',panel:'面板',theme:'主题',help:'帮助',split:'分屏',mute:'静音',diff:'差异',tile:'拼贴',annot:'标注',export_view:'保存截图',loupe:'放大镜',tile_grid:'网格',diff_amp:'放大',annot_color:'颜色',annot_size:'大小',annot_clear:'清除绘图',row1:'第1行',row2:'第2行',row3:'第3行',row4:'第4行',fullscreen:'全屏',toggle_panel:'显示/隐藏面板',play_pause:'播放 / 暂停',frame_step:'逐帧',zoom_tip:'缩放（滚轮）',focus_media:'聚焦媒体',exit_focus:'退出聚焦',k_playback:'播放',k_view:'视图',k_other:'其他',k_new:'新功能',k_space:'空格',k_scroll:'滚轮',k_middle:'中键点击',open:'打开',save_screen:'保存截图',dragdrop:'拖放或点击导入媒体',fs_hint:'F — 退出全屏',help_title:'快捷键',t_loop:'循环 (6)',t_prev:'上一帧',t_next:'下一帧',t_split:'分屏 (9)',t_mute:'静音 (0)',t_theme:'主题 (T)',t_help:'帮助 (H)',t_clear:'清除全部 (5)',t_speed:'速度 (7)',t_loupe:'放大镜 (8)',t_panel:'面板 (P)',t_diff:'差异模式 (D)',t_tile:'拼贴比较 (Q)',t_annot:'标注 (A)',t_export:'保存截图 (S)',t_open:'打开 (O)',esc_exit:'按 Esc 退出',info_duration:'时长',info_fps_play:'播放以检测',diff_heat:'热力图',blend:'叠加',t_blend:'叠加 (B)',blend_mix:'B 不透明度',t_meta:'生成信息 (I)',meta_title:'生成信息',meta_only_diff:'仅显示差异',meta_copy_hint:'点击数值即可复制',meta_none:'未找到生成数据（来自 A1111 / Forge / ComfyUI 的 PNG）',copied:'已复制',t_rec:'录制视频 (R)',rec:'录制视频',rec_saved:'视频已保存',rec_unsupported:'此浏览器不支持视频录制',trim:'偏移',trim_desc:'偏移光标下的视频（Shift ×10）',trim_reset:'重置偏移',ab_a:'循环起点 (A)',ab_b:'循环终点 (B)',ab_clear:'清除 A–B 循环',swap_hold:'按住：交换 A / B',paste:'粘贴图片',home_end:'开头 / 结尾',max_files:'最多 32 个文件',k_compare:'对比（2 个文件）',rows_keys:'网格行数'},
+  ja:{play:'再生',pause:'一時停止',import:'開く',rows:'行',fps:'FPS',speed:'速度',zoom:'ズーム',loop:'ループ',clear:'クリア',panel:'パネル',theme:'テーマ',help:'ヘルプ',split:'分割表示',mute:'ミュート',diff:'差分',tile:'タイル',annot:'注釈',export_view:'画面を保存',loupe:'ルーペ',tile_grid:'グリッド',diff_amp:'強調',annot_color:'色',annot_size:'サイズ',annot_clear:'描画を消去',row1:'1行',row2:'2行',row3:'3行',row4:'4行',fullscreen:'全画面',toggle_panel:'パネル表示切替',play_pause:'再生 / 一時停止',frame_step:'フレーム移動',zoom_tip:'ズーム（スクロール）',focus_media:'メディアにフォーカス',exit_focus:'フォーカス解除',k_playback:'再生',k_view:'表示',k_other:'その他',k_new:'新機能',k_space:'Space',k_scroll:'スクロール',k_middle:'中ボタンクリック',open:'開く',save_screen:'画面を保存',dragdrop:'ドラッグ＆ドロップ、またはクリックしてメディアを追加',fs_hint:'F — 全画面を終了',help_title:'ショートカット',t_loop:'ループ (6)',t_prev:'前のフレーム',t_next:'次のフレーム',t_split:'分割表示 (9)',t_mute:'ミュート (0)',t_theme:'テーマ (T)',t_help:'ヘルプ (H)',t_clear:'クリア (5)',t_speed:'速度 (7)',t_loupe:'ルーペ (8)',t_panel:'パネル (P)',t_diff:'差分モード (D)',t_tile:'タイル比較 (Q)',t_annot:'注釈 (A)',t_export:'画面を保存 (S)',t_open:'開く (O)',esc_exit:'Escで終了',info_duration:'長さ',info_fps_play:'再生して検出',diff_heat:'ヒートマップ',blend:'オーバーレイ',t_blend:'オーバーレイ (B)',blend_mix:'B の不透明度',t_meta:'生成情報 (I)',meta_title:'生成情報',meta_only_diff:'差分のみ',meta_copy_hint:'値をクリックしてコピー',meta_none:'生成データが見つかりません（A1111 / Forge / ComfyUI の PNG）',copied:'コピーしました',t_rec:'動画を録画 (R)',rec:'動画を録画',rec_saved:'動画を保存しました',rec_unsupported:'このブラウザは動画の録画に対応していません',trim:'オフセット',trim_desc:'カーソル下の動画をずらす（Shift ×10）',trim_reset:'オフセットをリセット',ab_a:'ループ開始 (A)',ab_b:'ループ終了 (B)',ab_clear:'A–B ループを解除',swap_hold:'押している間：A / B を入れ替え',paste:'画像を貼り付け',home_end:'先頭 / 末尾',max_files:'最大 32 ファイル',k_compare:'比較（2 ファイル）',rows_keys:'グリッドの行数'},
+  uk:{play:'Пуск',pause:'Пауза',import:'Відкрити',rows:'Рядки',fps:'FPS',speed:'Швидк.',zoom:'Масштаб',loop:'Повтор',clear:'Очистити',panel:'Панель',theme:'Тема',help:'Довідка',split:'Розділений екран',mute:'Звук вкл/викл',diff:'Різниця',tile:'Тайли',annot:'Малювання',export_view:'Зберегти екран',loupe:'Лупа',tile_grid:'Сітка',diff_amp:'Чутливість',annot_color:'Колір',annot_size:'Розмір',annot_clear:'Очистити малюнок',row1:'1 рядок',row2:'2 рядки',row3:'3 рядки',row4:'4 рядки',fullscreen:'Повний екран',toggle_panel:'Сховати/показати панель',play_pause:'Пуск / Пауза',frame_step:'Покадрово',zoom_tip:'Масштаб (коліщатко)',focus_media:'Розгорнути медіа',exit_focus:'Вийти з фокусу',k_playback:'Відтворення',k_view:'Вигляд',k_other:'Інше',k_new:'Нові функції',k_space:'Пробіл',k_scroll:'Коліщатко',k_middle:'Середня кнопка',open:'Відкрити',save_screen:'Зберегти екран',dragdrop:'Перетягніть або натисніть для імпорту',fs_hint:'F — вийти з повноекранного режиму',help_title:'Гарячі клавіші',t_loop:'Повтор (6)',t_prev:'Попередній кадр',t_next:'Наступний кадр',t_split:'Розділений екран (9)',t_mute:'Звук вкл/викл (0)',t_theme:'Тема (T)',t_help:'Довідка (H)',t_clear:'Очистити (5)',t_speed:'Швидкість (7)',t_loupe:'Лупа (8)',t_panel:'Панель (P)',t_diff:'Режим різниці (D)',t_tile:'Порівняння тайлами (Q)',t_annot:'Малювання (A)',t_export:'Зберегти екран (S)',t_open:'Відкрити (O)',esc_exit:'Esc — вихід',info_duration:'Тривалість',info_fps_play:'відтворіть для визначення',diff_heat:'Теплова карта',blend:'Накладання',t_blend:'Накладання (B)',blend_mix:'Прозорість B',t_meta:'Дані генерації (I)',meta_title:'Дані генерації',meta_only_diff:'Лише відмінності',meta_copy_hint:'Клацніть значення, щоб скопіювати',meta_none:'Дані генерації не знайдено (PNG з A1111 / Forge / ComfyUI)',copied:'Скопійовано',t_rec:'Записати відео (R)',rec:'Записати відео',rec_saved:'Відео збережено',rec_unsupported:'Цей браузер не підтримує запис відео',trim:'Зсув',trim_desc:'Зсунути відео під курсором (Shift ×10)',trim_reset:'Скинути зсув',ab_a:'Початок циклу (A)',ab_b:'Кінець циклу (B)',ab_clear:'Скинути цикл A–B',swap_hold:'Утримувати: поміняти A / B',paste:'Вставити зображення',home_end:'Початок / кінець',max_files:'Максимум 32 файли',k_compare:'Порівняння (2 файли)',rows_keys:'Рядки сітки'}
 };
 const LANG=(()=>{const base=(navigator.language||'en').toLowerCase().split('-')[0];return I18N[base]?base:'en';})();
 const LC=I18N[LANG];
 document.documentElement.lang=LANG;
+
+// Help layout: [key label (LC key or literal), description LC key]; null description = section header
+const HELP_KEYS=[
+  ['k_playback',null],['k_space','play_pause'],['← → / , .','frame_step'],['Home / End','home_end'],
+  ['[','ab_a'],[']','ab_b'],['\\','ab_clear'],['− / =','trim_desc'],['Backspace','trim_reset'],
+  ['6','loop'],['7','speed'],['0','mute'],
+  ['k_view',null],['k_scroll','zoom_tip'],['1 – 4','rows_keys'],['8','loupe'],['F / F11','fullscreen'],['P','toggle_panel'],['k_middle','focus_media'],['Esc','exit_focus'],
+  ['k_compare',null],['9','split'],['D','diff'],['Q','tile'],['B','blend'],['X','swap_hold'],
+  ['k_other',null],['I','meta_title'],['A','annot'],['S','save_screen'],['R','rec'],['Ctrl+V','paste'],['O','open'],['5','clear'],['T','theme'],['H','help'],
+];
+const HELP_LEFT=['k_playback','k_view'];
 
 // === ICONS ===
 const ICONS={
@@ -277,6 +328,7 @@ const SPEEDS=[0.1,0.25,0.5,0.75,1.0,1.25,1.5,1.75,2.0];
 const MAX_MEDIA=32;
 
 // New feature state
+let abSwap=false; // true while X is held: swap A and B
 let diffActive=false,tileActive=false,tileN=2,tileHoverIdx=-1,loupeActive=false,annotActive=false;
 let annotColor='#ff3b3b',annotSize=4,annotDrawing=false,annotLastX=0,annotLastY=0;
 const ANNOT_COLORS=['#ff3b3b','#ff9f0a','#ffd60a','#34c759','#00e5a0','#0a84ff','#bf5af2','#ffffff','#000000'];
@@ -317,18 +369,30 @@ function setup(){
   select('#next-btn').mousePressed(()=>stepFrame(1));
   select('#clear-btn').mousePressed(clearAll);
   select('#loop-btn').mousePressed(toggleLooping);
-  select('#split-btn').mousePressed(toggleSplit);
+  document.getElementById('split-btn').addEventListener('mousedown',e=>{e.stopPropagation();toggleMode('split');});
   select('#mute-btn').mousePressed(toggleGlobalMute);
   select('#loupe-btn').mousePressed(toggleLoupe);
-  document.getElementById('diff-btn').addEventListener('mousedown',e=>{e.stopPropagation();toggleDiff();});
+  document.getElementById('diff-btn').addEventListener('mousedown',e=>{e.stopPropagation();toggleMode('diff','diff-menu');});
+  document.getElementById('blend-btn').addEventListener('mousedown',e=>{e.stopPropagation();toggleMode('blend','blend-menu');});
+  document.getElementById('diff-amp').addEventListener('input',e=>{diffAmp=parseInt(e.target.value);document.getElementById('diff-amp-disp').textContent='×'+diffAmp;});
+  document.getElementById('diff-heat').addEventListener('change',e=>{diffHeat=e.target.checked;e.target.blur();});
+  document.getElementById('blend-alpha').addEventListener('input',e=>{blendAlpha=parseInt(e.target.value)/100;document.getElementById('blend-alpha-disp').textContent=e.target.value+'%';});
+  document.getElementById('meta-btn').addEventListener('mousedown',e=>{e.stopPropagation();openMeta();});
+  document.getElementById('meta-close').addEventListener('mousedown',e=>{e.stopPropagation();closeMeta();});
+  document.getElementById('meta-modal').addEventListener('mousedown',e=>{if(e.target.id==='meta-modal')closeMeta();});
+  document.getElementById('meta-only-diff').addEventListener('change',()=>renderMeta());
+  document.getElementById('rec-btn').addEventListener('mousedown',e=>{e.stopPropagation();toggleRecording();});
+  document.addEventListener('paste',handlePaste);
+  document.addEventListener('keyup',e=>{if(e.code==='KeyX')abSwap=false;});
+  window.addEventListener('blur',()=>{abSwap=false;});
+  initPinchZoom();
   select('#export-btn').mousePressed(exportView);
   document.getElementById('speed-btn').addEventListener('mousedown',e=>{e.stopPropagation();togglePopup('speed-menu')});
   select('#speed-slider').input(onSpeedChange);
   select('#speed-slider').mousePressed(()=>isDraggingSlider=true);
   document.getElementById('tile-btn').addEventListener('mousedown',e=>{
     e.stopPropagation();
-    if(tileActive){toggleTile();}
-    else{setTile(true);togglePopup('tile-menu');}
+    toggleMode('tile','tile-menu');
   });
   document.getElementById('annot-btn').addEventListener('mousedown',e=>{
     e.stopPropagation();
@@ -340,7 +404,7 @@ function setup(){
       e.stopPropagation();tileN=parseInt(el.dataset.n);
       document.querySelectorAll('.tile-opt').forEach(x=>x.classList.remove('active'));
       el.classList.add('active');
-      if(!tileActive)toggleTile();else closeAllPopups();
+      if(!tileActive)setMode('tile');closeAllPopups();
     });
   });
   select('#annot-size').input(()=>{
@@ -349,7 +413,7 @@ function setup(){
   });
   document.getElementById('annot-clear-btn').addEventListener('mousedown',e=>{e.stopPropagation();clearAnnotCanvas()});
   document.addEventListener('mousedown',e=>{
-    ['speed-menu','tile-menu','annot-menu'].forEach(id=>{
+    ['speed-menu','tile-menu','annot-menu','diff-menu','blend-menu'].forEach(id=>{
       const m=document.getElementById(id);
       if(m.classList.contains('open')&&!m.closest('.popup-wrap').contains(e.target))m.classList.remove('open');
     });
@@ -359,16 +423,16 @@ function setup(){
   seekEl.addEventListener('input',doSeek);
   seekEl.addEventListener('mouseup',()=>{isDraggingSlider=false});
   // Release keyboard focus from sliders so shortcuts keep working after using them
-  ['seek-slider','speed-slider','annot-size'].forEach(id=>document.getElementById(id).addEventListener('change',e=>e.target.blur()));
+  ['seek-slider','speed-slider','annot-size','diff-amp','blend-alpha'].forEach(id=>document.getElementById(id).addEventListener('change',e=>e.target.blur()));
   const divider=document.getElementById('split-divider');
-  divider.addEventListener('mousedown',e=>{isDraggingSplit=true;e.preventDefault();e.stopPropagation()});
-  window.addEventListener('mousemove',e=>{
+  divider.addEventListener('pointerdown',e=>{isDraggingSplit=true;e.preventDefault();e.stopPropagation()});
+  window.addEventListener('pointermove',e=>{
     if(!isDraggingSplit)return;
     const r=document.getElementById('canvas-wrap').getBoundingClientRect();
     splitPos=Math.max(0.01,Math.min(0.99,(e.clientX-r.left)/r.width));
     divider.style.left=(splitPos*100)+'%';
   });
-  window.addEventListener('mouseup',()=>{isDraggingSplit=false});
+  window.addEventListener('pointerup',()=>{isDraggingSplit=false});
   document.addEventListener('fullscreenchange',()=>{
     const isFs=!!document.fullscreenElement;
     document.body.classList.toggle('fs-mode',isFs);
@@ -414,6 +478,7 @@ function draw(){
   if(focusedMedia)drawFocused();
   else if(diffActive&&mediaElements.length>=2)drawDiff();
   else if(tileActive&&mediaElements.length>=2)drawTile();
+  else if(blendActive&&mediaElements.length>=2)drawBlend();
   else if(splitActive&&mediaElements.length===2)drawSplitView();
   else drawGrid();
   if(isDragging&&draggedMedia){
@@ -424,109 +489,121 @@ function draw(){
   }
   if(masterVideo&&!isSeeking)updateTimeline();
   if(loupeActive&&mediaElements.length>0&&!focusedMedia)drawLoupe();
+  captureRecFrame();
+}
+
+// === COMPARISON HELPERS ===
+function mediaDims(med){const el=med.elt;return[el.width||(el.elt&&el.elt.naturalWidth)||0,el.height||(el.elt&&el.elt.naturalHeight)||0];}
+function mediaSrc(med){return med.elt instanceof p5.Element?med.elt.elt:med.elt;}
+// Visible source rect after zoom/pan (pan is a fraction of the media size)
+function viewRect(med){
+  const[mw,mh]=mediaDims(med);const sw=mw/zoomLevel,sh=mh/zoomLevel;
+  return{mw,mh,sx:(mw-sw)/2+panX*mw,sy:(mh-sh)/2+panY*mh,sw,sh};
+}
+// Largest rect with the given aspect centered in the box
+function fitRect(aspect,bx,by,bw,bh){
+  const ba=bw/bh,dw=ba>aspect?bh*aspect:bw,dh=ba>aspect?bh:bw/aspect;
+  return{x:bx+(bw-dw)/2,y:by+(bh-dh)/2,w:dw,h:dh};
+}
+// The two compared files; holding X swaps them
+function pairAB(){const a=mediaElements[0],b=mediaElements[1];return abSwap?[b,a]:[a,b];}
+function drawView(ctx,med,v,r){ctx.drawImage(mediaSrc(med),v.sx,v.sy,v.sw,v.sh,r.x,r.y,r.w,r.h);}
+function drawCornerLabel(lbl,x,y,col){
+  push();noStroke();textSize(11);textAlign(LEFT,TOP);
+  const lw=textWidth(lbl)+10;fill(0,0,0,170);rect(x,y,lw,20,3);fill(col||255);text(lbl,x+5,y+5);pop();
 }
 
 // === DIFFERENCE ===
+let diffAmp=1,diffHeat=false,diffBuf=null;
+// Heatmap palette (black → purple → red → orange → pale yellow), 256 entries
+const HEAT_LUT=(()=>{
+  const stops=[[0,0,0,4],[.25,59,15,112],[.5,196,60,78],[.75,251,155,6],[1,252,255,164]];const lut=new Uint8Array(256*3);
+  for(let i=0;i<256;i++){const t=i/255;let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;
+    const a=stops[k],b=stops[k+1],f=(t-a[0])/(b[0]-a[0]);
+    for(let c=0;c<3;c++)lut[i*3+c]=Math.round(a[c+1]+(b[c+1]-a[c+1])*f);}
+  return lut;
+})();
 function drawDiff(){
-  const m0=mediaElements[0],m1=mediaElements[1];
-  const el0=m0.elt,el1=m1.elt;
-  const w0=el0.width||(el0.elt&&el0.elt.naturalWidth)||0,h0=el0.height||(el0.elt&&el0.elt.naturalHeight)||0;
-  const w1=el1.width||(el1.elt&&el1.elt.naturalWidth)||0,h1=el1.height||(el1.elt&&el1.elt.naturalHeight)||0;
-  if(!w0||!h0||!w1||!h1)return;
-  const src0=el0 instanceof p5.Element?el0.elt:el0;
-  const src1=el1 instanceof p5.Element?el1.elt:el1;
-  const ca=width/height;
-  // Letterbox both images
-  const m0a=w0/h0;const fw0=ca>m0a?height*m0a:width,fh0=ca>m0a?height:width/m0a;
-  const ox0=(width-fw0)/2,oy0=(height-fh0)/2;
-  const m1a=w1/h1;const fw1=ca>m1a?height*m1a:width,fh1=ca>m1a?height:width/m1a;
-  const ox1=(width-fw1)/2,oy1=(height-fh1)/2;
-  // Draw first image normally, then second with difference blend
-  drawingContext.save();
-  drawingContext.globalCompositeOperation='source-over';
-  drawingContext.drawImage(src0,ox0,oy0,fw0,fh0);
-  drawingContext.globalCompositeOperation='difference';
-  drawingContext.drawImage(src1,ox1,oy1,fw1,fh1);
-  drawingContext.restore();
-  push();noStroke();fill(0,0,0,160);textSize(11);textAlign(LEFT,TOP);
-  const lbl=LC.diff;const lw=textWidth(lbl)+10;
-  rect(0,0,lw,20,0,0,3,0);fill(0,229,160);text(lbl,5,5);pop();
+  const[m0,m1]=pairAB();const v0=viewRect(m0),v1=viewRect(m1);
+  if(!v0.mw||!v0.mh||!v1.mw||!v1.mh)return;
+  const r0=fitRect(v0.sw/v0.sh,0,0,width,height),r1=fitRect(v1.sw/v1.sh,0,0,width,height);
+  if(diffAmp===1&&!diffHeat){
+    const ctx=drawingContext;ctx.save();
+    drawView(ctx,m0,v0,r0);ctx.globalCompositeOperation='difference';drawView(ctx,m1,v1,r1);ctx.restore();
+  }else{
+    // Render the difference into a buffer (capped resolution), then amplify / colorize per pixel
+    const s=Math.min(pixelDensity(),1600/width,1600/height);
+    const bw=Math.max(1,Math.round(width*s)),bh=Math.max(1,Math.round(height*s));
+    if(!diffBuf)diffBuf=document.createElement('canvas');
+    if(diffBuf.width!==bw||diffBuf.height!==bh){diffBuf.width=bw;diffBuf.height=bh;}
+    const b=diffBuf.getContext('2d',{willReadFrequently:true});
+    b.setTransform(1,0,0,1,0,0);b.globalCompositeOperation='source-over';b.fillStyle='#000';b.fillRect(0,0,bw,bh);
+    b.setTransform(s,0,0,s,0,0);
+    drawView(b,m0,v0,r0);b.globalCompositeOperation='difference';drawView(b,m1,v1,r1);
+    b.setTransform(1,0,0,1,0,0);b.globalCompositeOperation='source-over';
+    const img=b.getImageData(0,0,bw,bh),d=img.data,amp=diffAmp;
+    for(let i=0;i<d.length;i+=4){
+      if(diffHeat){
+        const m=Math.min(255,Math.max(d[i],d[i+1],d[i+2])*amp)|0;
+        d[i]=HEAT_LUT[m*3];d[i+1]=HEAT_LUT[m*3+1];d[i+2]=HEAT_LUT[m*3+2];
+      }else{d[i]=Math.min(255,d[i]*amp);d[i+1]=Math.min(255,d[i+1]*amp);d[i+2]=Math.min(255,d[i+2]*amp);}
+    }
+    b.putImageData(img,0,0);
+    drawingContext.drawImage(diffBuf,0,0,width,height);
+  }
+  drawCornerLabel(LC.diff+(diffAmp>1?' ×'+diffAmp:'')+(diffHeat?' · '+LC.diff_heat:''),0,0,color(0,229,160));
+}
+
+// === BLEND (overlay with adjustable opacity) ===
+let blendActive=false,blendAlpha=0.5;
+function drawBlend(){
+  const[m0,m1]=pairAB();const v0=viewRect(m0),v1=viewRect(m1);
+  if(!v0.mw||!v0.mh||!v1.mw||!v1.mh)return;
+  const ctx=drawingContext;ctx.save();
+  drawView(ctx,m0,v0,fitRect(v0.sw/v0.sh,0,0,width,height));
+  ctx.globalAlpha=blendAlpha;drawView(ctx,m1,v1,fitRect(v1.sw/v1.sh,0,0,width,height));ctx.restore();
+  drawCornerLabel('A: '+(m0.name||'A')+'  ·  B: '+(m1.name||'B')+' '+Math.round(blendAlpha*100)+'%',0,0);
 }
 
 // === TILE ===
 function drawTile(){
-  const m0=mediaElements[0],m1=mediaElements[1];
-  const el0=m0.elt,el1=m1.elt;
-  const w0=el0.width||(el0.elt&&el0.elt.naturalWidth)||0,h0=el0.height||(el0.elt&&el0.elt.naturalHeight)||0;
-  const w1=el1.width||(el1.elt&&el1.elt.naturalWidth)||0,h1=el1.height||(el1.elt&&el1.elt.naturalHeight)||0;
-  if(!w0||!h0||!w1||!h1)return;
-  const src0=el0 instanceof p5.Element?el0.elt:el0;
-  const src1=el1 instanceof p5.Element?el1.elt:el1;
-  const ca=width/height;
-  const m0a=w0/h0;const fw0=ca>m0a?height*m0a:width,fh0=ca>m0a?height:width/m0a;
-  const ox0=(width-fw0)/2,oy0=(height-fh0)/2;
-  const m1a=w1/h1;const fw1=ca>m1a?height*m1a:width,fh1=ca>m1a?height:width/m1a;
-  const ox1=(width-fw1)/2,oy1=(height-fh1)/2;
-  const ix=Math.max(ox0,ox1),iy=Math.max(oy0,oy1);
-  const ix2=Math.min(ox0+fw0,ox1+fw1),iy2=Math.min(oy0+fh0,oy1+fh1);
-  const iw=ix2-ix,ih=iy2-iy;
+  const[m0,m1]=pairAB();const v0=viewRect(m0),v1=viewRect(m1);
+  if(!v0.mw||!v0.mh||!v1.mw||!v1.mh)return;
+  const r0=fitRect(v0.sw/v0.sh,0,0,width,height),r1=fitRect(v1.sw/v1.sh,0,0,width,height);
+  const ix=Math.max(r0.x,r1.x),iy=Math.max(r0.y,r1.y);
+  const iw=Math.min(r0.x+r0.w,r1.x+r1.w)-ix,ih=Math.min(r0.y+r0.h,r1.y+r1.h)-iy;
   if(iw<=0||ih<=0)return;
   const tw=iw/tileN,th=ih/tileN;
-  // Track hovered tile
   tileHoverIdx=-1;
+  if(mouseX>=ix&&mouseX<ix+iw&&mouseY>=iy&&mouseY<iy+ih)tileHoverIdx=Math.floor((mouseY-iy)/th)*tileN+Math.floor((mouseX-ix)/tw);
+  const ctx=drawingContext;
   for(let row=0;row<tileN;row++){
     for(let col=0;col<tileN;col++){
       const ti=row*tileN+col;
+      const isA=(row+col)%2===0; // checkerboard for any grid size
       const dx=ix+col*tw,dy=iy+row*th;
-      if(mouseX>=dx&&mouseX<dx+tw&&mouseY>=dy&&mouseY<dy+th)tileHoverIdx=ti;
-    }
-  }
-  for(let row=0;row<tileN;row++){
-    for(let col=0;col<tileN;col++){
-      const ti=row*tileN+col;
-      const isA=(row+col)%2===0; // checkerboard for any grid size (ti%2 gives stripes when tileN is even)
-      const src=isA?src0:src1;
-      const ox=isA?ox0:ox1,oy=isA?oy0:oy1;
-      const fw=isA?fw0:fw1,fh=isA?fh0:fh1;
-      const dx=ix+col*tw,dy=iy+row*th;
-      // Draw base tile
-      drawingContext.save();
-      drawingContext.beginPath();drawingContext.rect(dx,dy,tw,th);drawingContext.clip();
-      drawingContext.drawImage(src,ox,oy,fw,fh);
-      // On hover: draw the OPPOSITE image on top at 55% opacity
-      if(tileHoverIdx===ti){
-        const srcOpp=isA?src1:src0;
-        const oxOpp=isA?ox1:ox0,oyOpp=isA?oy1:oy0;
-        const fwOpp=isA?fw1:fw0,fhOpp=isA?fh1:fh0;
-        drawingContext.globalAlpha=0.55;
-        drawingContext.drawImage(srcOpp,oxOpp,oyOpp,fwOpp,fhOpp);
-        drawingContext.globalAlpha=1.0;
-      }
-      drawingContext.restore();
-      // L / R label
+      ctx.save();ctx.beginPath();ctx.rect(dx,dy,tw,th);ctx.clip();
+      if(isA)drawView(ctx,m0,v0,r0);else drawView(ctx,m1,v1,r1);
+      // On hover: draw the opposite file on top at 55% opacity
+      if(tileHoverIdx===ti){ctx.globalAlpha=0.55;if(isA)drawView(ctx,m1,v1,r1);else drawView(ctx,m0,v0,r0);}
+      ctx.restore();
       push();noStroke();textAlign(LEFT,TOP);textSize(10);
-      const lbl=isA?'L':'R';
-      const lw=textWidth(lbl)+8,lh=16;
-      fill(0,0,0,160);rect(dx+3,dy+3,lw,lh,2);
-      fill(isA?color(0,229,160):color(168,85,247));text(lbl,dx+5,dy+5);
-      pop();
-      noFill();stroke(tileHoverIdx===ti?255:0,tileHoverIdx===ti?255:0,tileHoverIdx===ti?255:0,tileHoverIdx===ti?120:60);strokeWeight(1);rect(dx,dy,tw,th);noStroke();
+      const lbl=isA?'L':'R';fill(0,0,0,160);rect(dx+3,dy+3,textWidth(lbl)+8,16,2);
+      fill(isA?color(0,229,160):color(168,85,247));text(lbl,dx+5,dy+5);pop();
+      const hv=tileHoverIdx===ti;noFill();stroke(hv?255:0,hv?120:60);strokeWeight(1);rect(dx,dy,tw,th);noStroke();
     }
   }
-  // Hint on hover
   if(tileHoverIdx!==-1){
     const isA=(Math.floor(tileHoverIdx/tileN)+tileHoverIdx%tileN)%2===0;
     push();noStroke();fill(0,0,0,150);textSize(10);textAlign(CENTER,BOTTOM);
-    const hint=(isA?'L':'R')+' → '+(isA?'R':'L');
-    text(hint,ix+iw/2,iy+ih-4);
-    pop();
+    text((isA?'L':'R')+' → '+(isA?'R':'L'),ix+iw/2,iy+ih-4);pop();
   }
 }
 
 // === LOUPE ===
 function drawLoupe(){
   if(mediaElements.length!==1)return; // only with single media
-  if(splitActive||diffActive||tileActive)return;
+  if(viewMode)return;
   if(mouseX<0||mouseX>width||mouseY<0||mouseY>height)return;
   const idx=hoveredIdx!==-1?hoveredIdx:0;
   const med=mediaElements[idx];if(!med)return;
@@ -570,7 +647,7 @@ function drawLoupe(){
 
 // === SPLIT ===
 function drawSplitView(){
-  const sp=splitPos*width;const m0=mediaElements[0],m1=mediaElements[1];if(!m0||!m1)return;
+  const sp=splitPos*width;const[m0,m1]=pairAB();if(!m0||!m1)return;
   drawingContext.save();drawingContext.beginPath();drawingContext.rect(0,0,sp,height);drawingContext.clip();drawMediaFill(m0);drawingContext.restore();
   drawingContext.save();drawingContext.beginPath();drawingContext.rect(sp,0,width-sp,height);drawingContext.clip();drawMediaFill(m1);drawingContext.restore();
   drawSplitLabel(m0.name||'A',6,5,sp-12);drawSplitLabel(m1.name||'B',sp+6,5,width-sp-12);
@@ -611,7 +688,8 @@ function drawGrid(){
     const r=floor(i/cols),c=i%cols;
     if(isDragging&&i===dropIdx){noStroke();fill(255,255,255,22);rect(c*cw,r*ch,cw,ch,5);continue;}
     if(mi>=mediaElements.length)continue;
-    const med=mediaElements[mi],el=med.elt;
+    // Holding X with two files swaps what each cell shows (quick A/B flicker)
+    const med=(abSwap&&mediaElements.length===2)?mediaElements[1-mi]:mediaElements[mi],el=med.elt;
     const rw=el.width||(el.elt&&el.elt.naturalWidth)||0;const rh=el.height||(el.elt&&el.elt.naturalHeight)||0;
     if(rw>0&&rh>0){
       const sw=rw/zoomLevel,sh=rh/zoomLevel;const sx=(rw-sw)/2+panX*rw,sy=(rh-sh)/2+panY*rh;
@@ -656,6 +734,7 @@ function mediaInfoLines(med){
     if(Number.isFinite(el.duration)&&el.duration>0)v.push(LC.info_duration+': '+fmtDuration(el.duration));
     const fps=med.fileFps||med.detectedFps;
     v.push('FPS: '+(fps?fmtFps(fps):LC.info_fps_play));
+    if(med.trim>0)v.push(LC.trim+': +'+med.trim.toFixed(3)+' s');
     lines.push(v.join(' · '));
   }
   const d=[];
@@ -664,19 +743,33 @@ function mediaInfoLines(med){
   if(d.length)lines.push(d.join(' · '));
   return lines;
 }
+// Per-video sound toggle: round "glass" button with a speaker icon (green when sound is on)
+const SOUND_BTN=28,SOUND_PAD=6;
+const ICON_PATHS={
+  speaker:new Path2D('M11 5L6 9H2v6h4l5 4V5z'),
+  wave1:new Path2D('M15.54 8.46a5 5 0 0 1 0 7.07'),
+  wave2:new Path2D('M19.07 4.93a10 10 0 0 1 0 14.14'),
+  cross:new Path2D('M22 9l-6 6M16 9l6 6'),
+};
+function soundBtnRect(pos){return{x:pos.x+pos.w-SOUND_BTN-SOUND_PAD,y:pos.y+pos.h-SOUND_BTN-SOUND_PAD,s:SOUND_BTN};}
 function drawSoundDot(med,pos){
-  const bs=22,pad=4;const bx=pos.x+pos.w-bs-pad,by=pos.y+pos.h-bs-pad;
-  push();noStroke();fill(med.muted?color(30,30,30,210):color(0,229,160,220));rect(bx,by,bs,bs,4);
-  const cx=bx+bs*0.42,cy=by+bs/2;const sw=bs*0.13,sh=bs*0.18;
-  fill(med.muted?color(120,120,120):color(0,0,0));noStroke();
-  beginShape();vertex(cx-sw,cy-sh*0.8);vertex(cx,cy-sh*1.5);vertex(cx,cy+sh*1.5);vertex(cx-sw,cy+sh*0.8);endShape(CLOSE);
-  rectMode(CORNER);rect(cx-sw*3.2,cy-sh*0.8,sw*2.2,sh*1.6,1);
-  if(med.muted){stroke(200,60,60);strokeWeight(1.5);noFill();const x1=bx+bs*0.62,y1=by+bs*0.28,x2=bx+bs*0.88,y2=by+bs*0.72;line(x1,y1,x2,y2);line(x2,y1,x1,y2);}
-  else{noFill();stroke(0,0,0,210);strokeWeight(1.4);const ax=cx+sw*0.5;arc(ax,cy,bs*0.22,bs*0.38,-PI*0.4,PI*0.4);arc(ax,cy,bs*0.38,bs*0.6,-PI*0.45,PI*0.45);}
-  pop();
+  const r=soundBtnRect(pos),cx=r.x+r.s/2,cy=r.y+r.s/2,on=!med.muted;
+  const hover=mouseX>=r.x&&mouseX<=r.x+r.s&&mouseY>=r.y&&mouseY<=r.y+r.s;
+  const ctx=drawingContext;ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,r.s/2,0,Math.PI*2);
+  ctx.fillStyle=on?(hover?'#00ffb2':'#00e5a0'):(hover?'rgba(40,44,52,.9)':'rgba(15,17,21,.72)');ctx.fill();
+  ctx.lineWidth=1;ctx.strokeStyle=on?'rgba(0,0,0,.25)':'rgba(255,255,255,.28)';ctx.stroke();
+  // 24px lucide-style icon scaled to 16px
+  const k=16/24;ctx.translate(cx-12*k,cy-12*k);ctx.scale(k,k);
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=2.2;
+  const ink=on?'#0b0d10':'rgba(255,255,255,.9)';ctx.strokeStyle=ink;ctx.fillStyle=ink;
+  ctx.fill(ICON_PATHS.speaker);ctx.stroke(ICON_PATHS.speaker);
+  if(on){ctx.stroke(ICON_PATHS.wave1);ctx.stroke(ICON_PATHS.wave2);}
+  else{ctx.strokeStyle='#ff6b6b';ctx.stroke(ICON_PATHS.cross);}
+  ctx.restore();
 }
 function updateHovered(){
-  if(isDragging||splitActive||isDraggingSplit||diffActive||tileActive){hoveredIdx=-1;return;}
+  if(isDragging||viewMode||isDraggingSplit){hoveredIdx=-1;return;}
   hoveredIdx=-1;
   for(let i=0;i<gridLayout.length;i++){const p=gridLayout[i];if(p&&mouseX>p.x&&mouseX<p.x+p.w&&mouseY>p.y&&mouseY<p.y+p.h){hoveredIdx=i;break;}}
 }
@@ -687,54 +780,120 @@ function bestGrid(n,aspect){
 }
 
 // === TIMELINE ===
+// Each video can have a "trim" (seconds skipped at its start) to line up clips that start at different moments.
+// Timeline time T: video v shows frame T + trim(v). The master is the video with the longest remaining length.
+let abA=null,abB=null; // A–B loop points in timeline time
+function trimOf(v){return(v&&v._msv&&v._msv.trim)||0;}
+function timelineLen(){return masterVideo?Math.max(0,masterVideo.duration()-trimOf(masterVideo)):0;}
+function currentT(){return masterVideo?Math.max(0,masterVideo.time()-trimOf(masterVideo)):0;}
+function curFps(){return parseFloat(frameRateInput.value())||24;}
+function targetOf(v,T){return constrain(T+trimOf(v),0,v.duration());}
+// Pause everything, seek all videos to timeline time T, then call cb when all seeks finished
+function seekAll(T,cb){
+  isSeeking=true;videos.forEach(v=>v.pause());
+  let done=0;const tot=videos.length;
+  const fin=()=>{isSeeking=false;if(cb)cb();};
+  if(!tot){fin();return;}
+  videos.forEach(v=>{v.elt.onseeked=()=>{done++;v.elt.onseeked=null;if(done===tot)fin();};
+    const t=targetOf(v,T);if(Math.abs(v.time()-t)<1e-4){v.elt.onseeked=null;done++;if(done===tot)fin();}else v.time(t);});
+}
+function playAll(){const T=currentT();videos.forEach(v=>{if(T+trimOf(v)<v.duration()-1e-3)v.play();});}
 function updateTimeline(){
   if(!masterVideo||isSeeking)return;
-  const d=masterVideo.duration(),t=masterVideo.time();if(isNaN(d)||!d)return;
-  const fps=parseFloat(frameRateInput.value())||24;const fd=1/fps;
-  // End-of-media handling only while playing: when paused, stepping/seeking to the last frame must stay there
-  if(isPlaying&&t>=d-fd){
-    if(isLooping){
-      isSeeking=true;videos.forEach(v=>v.pause());let done=0;const tot=videos.length;
-      if(!tot){isSeeking=false;return;}
-      videos.forEach(v=>{v.elt.onseeked=()=>{done++;v.elt.onseeked=null;if(done===tot){if(isPlaying)videos.forEach(vv=>vv.play());isSeeking=false;}};v.time(0);});return;
-    } else {togglePlayPause();videos.forEach(v=>v.time(v.duration()));}
-  } else if(isPlaying){videos.forEach(v=>{if(v!==masterVideo&&t>=v.duration()&&!v.elt.paused){v.pause();v.time(v.duration());}});}
-  const ct=masterVideo.time();
-  document.getElementById('seek-slider').value=(ct/d)*1000;
-  document.getElementById('timecode').textContent=fmtTime(ct)+' / '+fmtTime(d);
-  document.getElementById('frame-counter').textContent=Math.round(ct*fps)+' / '+Math.round(d*fps);
+  const D=timelineLen();if(isNaN(D)||!D)return;
+  const fps=curFps(),fd=1/fps;let T=currentT();
+  if(isPlaying){
+    const loopEnd=abB!==null?abB:D,loopStart=abA!==null?abA:0;
+    if(T>=loopEnd-fd){
+      if(isLooping||abB!==null){seekAll(loopStart,()=>{if(isPlaying)playAll();});return;}
+      togglePlayPause();seekAll(D);return;
+    }
+    // keep the other videos in step with the master (also starts/stops trimmed clips at the right moment)
+    videos.forEach(v=>{
+      if(v===masterVideo)return;
+      const tgt=T+trimOf(v);
+      if(tgt>=v.duration()){if(!v.elt.paused){v.pause();v.time(v.duration());}}
+      else if(v.elt.paused){v.time(tgt);v.play();}
+      else if(Math.abs(v.time()-tgt)>0.15)v.time(tgt);
+    });
+  }
+  updateTimeUI(T,D,fps);
+}
+function updateTimeUI(T,D,fps){
+  document.getElementById('seek-slider').value=D?(T/D)*1000:0;
+  document.getElementById('timecode').textContent=fmtTime(T)+' / '+fmtTime(D)+(abA!==null||abB!==null?'  A–B':'');
+  document.getElementById('frame-counter').textContent=Math.round(T*fps)+' / '+Math.round(D*fps);
 }
 function fmtTime(t){if(isNaN(t)||t===Infinity)return'00:00.00';const m=floor(t/60),s=floor(t%60),h=floor((t%1)*100);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(h).padStart(2,'0');}
+// Highlight the A–B range on the seek bar
+function updateABMarkers(){
+  const sl=document.getElementById('seek-slider'),D=timelineLen();
+  if(!D||(abA===null&&abB===null)){sl.style.background='';return;}
+  const a=((abA!==null?abA:0)/D*100).toFixed(2),b=((abB!==null?abB:D)/D*100).toFixed(2);
+  sl.style.background=`linear-gradient(to right,var(--surface2) ${a}%,rgba(0,229,160,.55) ${a}%,rgba(0,229,160,.55) ${b}%,var(--surface2) ${b}%)`;
+}
+function setLoopPoint(which){
+  if(!masterVideo)return;const T=currentT();
+  if(which==='a'){abA=T;if(abB!==null&&abB<=abA)abB=null;}
+  else{abB=T;if(abA!==null&&abA>=abB)abA=null;}
+  updateABMarkers();updateTimeUI(T,timelineLen(),curFps());
+  toast((which==='a'?'A':'B')+' = '+fmtTime(T));
+}
+function clearLoopPoints(){abA=abB=null;updateABMarkers();if(masterVideo)updateTimeUI(currentT(),timelineLen(),curFps());toast(LC.ab_clear);}
+// Trim the video under the cursor (or file B in comparison modes) by whole frames
+function trimTargetMedia(){
+  let m=null;
+  if(hoveredIdx!==-1)m=mediaElements[hoveredIdx];
+  else if(splitActive)m=mouseX<splitPos*width?pairAB()[0]:pairAB()[1];
+  else if(mediaElements.length>=2)m=pairAB()[1];
+  return m&&m.type==='video'?m:null;
+}
+function adjustTrim(frames,reset){
+  const m=trimTargetMedia();if(!m)return;
+  const T=currentT(),fps=curFps();
+  m.trim=reset?0:Math.max(0,Math.min(m.elt.duration()-1/fps,(m.trim||0)+frames/fps));
+  findMaster();seekAll(T,()=>{if(isPlaying)playAll();});
+  toast(m.name+' — '+LC.trim+': +'+(m.trim||0).toFixed(3)+' s ('+Math.round((m.trim||0)*fps)+' fr)');
+}
 
+// === CONTROLS / MODES ===
+// Comparison modes for two files are mutually exclusive: 'split' | 'diff' | 'tile' | 'blend'
+let viewMode=null;
+function setMode(m){
+  if(m&&mediaElements.length!==2)m=null;
+  viewMode=m;splitActive=m==='split';diffActive=m==='diff';tileActive=m==='tile';blendActive=m==='blend';
+  if(m&&annotActive)toggleAnnot();
+  document.body.classList.toggle('split-active',splitActive);
+  [['split-btn','split'],['diff-btn','diff'],['tile-btn','tile'],['blend-btn','blend']].forEach(([id,k])=>{
+    const b=document.getElementById(id);if(b)b.classList.toggle('active',viewMode===k);
+  });
+  _updateModeButtons();
+}
+// Toggle a mode; when switching it on, open its options popup (if any)
+function toggleMode(m,popupId){
+  if(mediaElements.length!==2)return;
+  if(viewMode===m){setMode(null);closeAllPopups();}
+  else{setMode(m);closeAllPopups();if(popupId)togglePopup(popupId);}
+}
 function updateControls(){
-  const hv=!!masterVideo,hasMedia=mediaElements.length>0,has2=mediaElements.length===2;
+  const hv=!!masterVideo,hasMedia=mediaElements.length>0;
   ['play-btn','prev-btn','next-btn','seek-slider','speed-btn','loop-btn'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=!hv;});
-  ['mute-btn'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=!hasMedia;});
+  document.getElementById('mute-btn').disabled=!hasMedia;
   const lb=document.getElementById('loupe-btn');if(lb)lb.disabled=mediaElements.length!==1;
   document.getElementById('clear-btn').disabled=!hasMedia;
-  const eb=document.getElementById('export-btn');if(eb)eb.disabled=false;
-  if(!has2&&diffActive)setDiff(false);
-  if(!has2&&tileActive)setTile(false);
-  if(!has2&&splitActive){splitActive=false;document.body.classList.remove('split-active');document.getElementById('split-btn').classList.remove('active');}
+  if(mediaElements.length!==2&&viewMode)setMode(null);
   // annot disabled while playing video
   if(isPlaying&&annotActive)toggleAnnot();
-  // recompute mutual exclusion disabled states
+  if(!hv&&(abA!==null||abB!==null)){abA=abB=null;updateABMarkers();}
   _updateModeButtons();
 }
 function _updateModeButtons(){
   const has2=mediaElements.length===2,hasMedia=mediaElements.length>0;
-  // split: enabled only if has2 and no diff/tile/annot active
-  const sb=document.getElementById('split-btn');
-  if(sb)sb.disabled=!has2||diffActive||tileActive||annotActive;
-  // diff: enabled only if has2 and no split/tile/annot active
-  const db=document.getElementById('diff-btn');
-  if(db)db.disabled=!has2||splitActive||tileActive||annotActive;
-  // tile: enabled only if has2 and no split/diff/annot active
-  const tb=document.getElementById('tile-btn');
-  if(tb)tb.disabled=!has2||splitActive||diffActive||annotActive;
-  // annot: enabled only if hasMedia and no split/diff/tile active, and not playing
+  ['split-btn','diff-btn','tile-btn','blend-btn'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=!has2;});
   const ab=document.getElementById('annot-btn');
-  if(ab)ab.disabled=!hasMedia||splitActive||diffActive||tileActive||(isPlaying&&videos.length>0);
+  if(ab)ab.disabled=!hasMedia||(isPlaying&&videos.length>0);
+  const mb=document.getElementById('meta-btn');if(mb)mb.disabled=!hasMedia;
+  const rb=document.getElementById('rec-btn');if(rb)rb.disabled=!hasMedia&&!recorder;
 }
 function updateMuteBtn(){
   const btn=document.getElementById('mute-btn');
@@ -744,37 +903,11 @@ function updateMuteBtn(){
 }
 
 // === FEATURE TOGGLES ===
-function toggleDiff(){if(mediaElements.length<2)return;setDiff(!diffActive);}
-function setDiff(v){
-  diffActive=v;
-  if(diffActive){setTile(false);if(splitActive){splitActive=false;document.body.classList.remove('split-active');document.getElementById('split-btn').classList.remove('active');}if(annotActive)toggleAnnot();}
-  const btn=document.getElementById('diff-btn');
-  btn.classList.toggle('active',diffActive);
-  btn.style.background=diffActive?'var(--green)':'';
-  btn.style.color=diffActive?'#000':'';
-  btn.style.borderColor=diffActive?'transparent':'';
-  _updateModeButtons();
-}
-function toggleTile(){if(mediaElements.length<2)return;setTile(!tileActive);}
-function setTile(v){
-  tileActive=v;
-  if(tileActive){setDiff(false);if(splitActive){splitActive=false;document.body.classList.remove('split-active');document.getElementById('split-btn').classList.remove('active');}if(annotActive)toggleAnnot();}
-  const btn=document.getElementById('tile-btn');
-  btn.classList.toggle('active',tileActive);
-  btn.style.background=tileActive?'var(--green)':'';
-  btn.style.color=tileActive?'#000':'';
-  btn.style.borderColor=tileActive?'transparent':'';
-  _updateModeButtons();
-}
 function toggleLoupe(){
   if(mediaElements.length!==1&&!loupeActive)return; // only with single media
   loupeActive=!loupeActive;
   if(loupeActive&&annotActive)toggleAnnot(); // loupe and annot are incompatible
-  const btn=document.getElementById('loupe-btn');
-  btn.classList.toggle('active',loupeActive);
-  btn.style.background=loupeActive?'var(--green)':'';
-  btn.style.color=loupeActive?'#000':'';
-  btn.style.borderColor=loupeActive?'transparent':'';
+  document.getElementById('loupe-btn').classList.toggle('active',loupeActive);
   document.body.classList.toggle('loupe-mode',loupeActive);
 }
 function toggleAnnot(){
@@ -785,35 +918,38 @@ function toggleAnnot(){
     clearAnnotCanvas();
     document.getElementById('annot-menu').classList.remove('open');
   } else {
-    if(splitActive){splitActive=false;document.body.classList.remove('split-active');document.getElementById('split-btn').classList.remove('active');}
-    if(diffActive)setDiff(false);
-    if(tileActive)setTile(false);
+    if(viewMode)setMode(null);
+    if(loupeActive)toggleLoupe();
     document.body.classList.add('annot-mode');
   }
-  const btn=document.getElementById('annot-btn');
-  btn.classList.toggle('active',annotActive);
-  btn.style.background=annotActive?'var(--green)':'';
-  btn.style.color=annotActive?'#000':'';
-  btn.style.borderColor=annotActive?'transparent':'';
+  document.getElementById('annot-btn').classList.toggle('active',annotActive);
   _updateModeButtons();
+}
+
+// === TOAST ===
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById('toast');if(!t)return;
+  t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
 }
 
 // === ANNOTATION ===
 function initAnnotCanvas(){
   const ac=document.getElementById('annot-canvas');syncAnnotCanvas();
-  ac.addEventListener('mousedown',e=>{if(!annotActive)return;e.preventDefault();e.stopPropagation();annotDrawing=true;const r=ac.getBoundingClientRect();annotLastX=e.clientX-r.left;annotLastY=e.clientY-r.top;});
-  ac.addEventListener('mousemove',e=>{
+  ac.addEventListener('pointerdown',e=>{if(!annotActive)return;e.preventDefault();e.stopPropagation();annotDrawing=true;const r=ac.getBoundingClientRect();annotLastX=e.clientX-r.left;annotLastY=e.clientY-r.top;});
+  ac.addEventListener('pointermove',e=>{
     if(!annotDrawing||!annotActive)return;
     const r=ac.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;
     const ctx=ac.getContext('2d');ctx.strokeStyle=annotColor;ctx.lineWidth=annotSize;ctx.lineCap='round';ctx.lineJoin='round';
     ctx.beginPath();ctx.moveTo(annotLastX,annotLastY);ctx.lineTo(x,y);ctx.stroke();
     annotLastX=x;annotLastY=y;
   });
-  window.addEventListener('mouseup',()=>{annotDrawing=false;});
+  window.addEventListener('pointerup',()=>{annotDrawing=false;});
 }
 function syncAnnotCanvas(){
   const wrap=document.getElementById('canvas-wrap');const ac=document.getElementById('annot-canvas');
-  let imgData=null;const ctx=ac.getContext('2d');
+  let imgData=null;const ctx=ac.getContext('2d',{willReadFrequently:true}); // first call fixes the context options
   if(ac.width>0&&ac.height>0){try{imgData=ctx.getImageData(0,0,ac.width,ac.height);}catch(e){}}
   ac.width=wrap.clientWidth;ac.height=wrap.clientHeight;
   if(imgData)ctx.putImageData(imgData,0,0);
@@ -869,12 +1005,12 @@ function applyLang(){
 function buildHelp(){
   document.getElementById('help-title').textContent=APP_NAME+' '+APP_VERSION+' — '+LC.help_title;
   document.getElementById('help-foot').textContent=APP_FOOT;
-  const LEFT_SECTIONS=["k_playback"];
+  const LEFT_SECTIONS=HELP_LEFT;
   const gL=document.getElementById("hgrid-left");
   const gR=document.getElementById("hgrid-right");
   gL.innerHTML="";gR.innerHTML="";
   let cur=null;
-  for(const[k,v]of LC.keys){
+  for(const[k,v]of HELP_KEYS){
     const kLabel=LC[k]||k;
     if(v===null){
       cur=LEFT_SECTIONS.includes(k)?"left":"right";
@@ -897,7 +1033,7 @@ function handleFileInput(e){
   e.target.value='';
 }
 function handleFile(file){
-  if(mediaElements.length>=MAX_MEDIA)return; // hard limit 32
+  if(mediaElements.length>=MAX_MEDIA){toast(LC.max_files);return;} // hard limit 32
   const rawType=file.type||'';
   const type=rawType==='video'||rawType==='image'?rawType:rawType.startsWith('video/')?'video':rawType.startsWith('image/')?'image':null;
   if(!type){select('#canvas-wrap').style('border-style','dashed');return;}
@@ -908,12 +1044,13 @@ function handleFile(file){
     media.drivesFps=first; // the first video sets the FPS field
     el=createVideo(file.data,()=>{
       el.volume(globalMuted?0:1);el.speed(playbackRate);
-      el.time(min(masterVideo?masterVideo.time():0,el.duration()));
+      el.time(min(currentT(),el.duration()));
       findMaster();
       if(first)togglePlayPause();
       else if(isPlaying&&el.time()<el.duration())el.play();else el.pause();
       updateTimeline();
     });
+    el._msv=media;media.trim=0;
     videos.push(el);
     // Exact FPS from the MP4/MOV header when possible, otherwise measured during playback
     readVideoFileFps(file.data).then(fps=>{if(fps){media.fileFps=fps;applyMediaFps(media);}}).catch(()=>{});
@@ -1011,19 +1148,19 @@ function disposeMedia(m){
 }
 function findMaster(){
   if(!videos.length){masterVideo=null;if(isPlaying){isPlaying=false;document.getElementById('play-btn').textContent=LC.play;}}
-  else{masterVideo=videos.reduce((a,b)=>a.duration()>b.duration()?a:b);}
+  else{masterVideo=videos.reduce((a,b)=>(a.duration()-trimOf(a))>=(b.duration()-trimOf(b))?a:b);}
   updateControls();_updateModeButtons();
 }
 function clearAll(){
+  if(recorder)toggleRecording();
   if(isPlaying)togglePlayPause();
   mediaElements.forEach(disposeMedia);
   mediaElements=[];videos=[];gridLayout=[];masterVideo=null;
   hoveredIdx=-1;isDragging=false;draggedMedia=null;isPlaying=false;focusedMedia=null;
-  panX=0;panY=0;zoomLevel=1.0;playbackRate=1.0;fpsEditedByUser=false;
+  panX=0;panY=0;zoomLevel=1.0;playbackRate=1.0;fpsEditedByUser=false;abA=abB=null;updateABMarkers();
   document.getElementById('speed-slider').value=4;document.getElementById('speed-disp').textContent='1.00x';
   isLooping=true;select('#loop-btn').addClass('active');
-  splitActive=false;document.body.classList.remove('split-active');document.getElementById('split-btn').classList.remove('active');
-  setDiff(false);setTile(false);
+  setMode(null);
   if(loupeActive)toggleLoupe();if(annotActive)toggleAnnot();clearAnnotCanvas();
   updateControls();_updateModeButtons();
   document.getElementById('seek-slider').value=0;document.getElementById('timecode').textContent='00:00.00 / 00:00.00';
@@ -1034,60 +1171,249 @@ function clearAll(){
 // === PLAYBACK ===
 function togglePlayPause(){
   if(!masterVideo)return;
-  const t=masterVideo.time(),d=masterVideo.duration();const fd=1/(parseFloat(frameRateInput.value())||24);
-  if(!isPlaying&&!isLooping&&t>=d-fd){videos.forEach(v=>{v.time(0);v.play()});isPlaying=true;document.getElementById('play-btn').textContent=LC.pause;return;}
-  isPlaying=!isPlaying;
-  if(isPlaying){videos.forEach(v=>{if(v.time()<v.duration())v.play()});document.getElementById('play-btn').textContent=LC.pause;}
-  else{videos.forEach(v=>v.pause());document.getElementById('play-btn').textContent=LC.play;}
+  const fd=1/curFps(),btn=document.getElementById('play-btn');
+  if(!isPlaying){
+    isPlaying=true;btn.textContent=LC.pause;
+    // at the end (or past B): restart from the beginning / from A
+    const T=currentT(),end=abB!==null?abB:timelineLen();
+    if(T>=end-fd)seekAll(abA!==null?abA:0,()=>{if(isPlaying)playAll();});else playAll();
+  }else{isPlaying=false;videos.forEach(v=>v.pause());btn.textContent=LC.play;}
+  _updateModeButtons();
+}
+function seekToT(T){
+  if(!masterVideo)return;
+  T=constrain(T,0,timelineLen());
+  seekAll(T,()=>{if(isPlaying)playAll();if(masterVideo)updateTimeUI(currentT(),timelineLen(),curFps());});
 }
 function stepFrame(dir){
   if(!masterVideo)return;if(isPlaying)togglePlayPause();
-  const fps=parseFloat(frameRateInput.value())||24;
-  const nt=constrain(masterVideo.time()+dir/fps,0,masterVideo.duration());
-  isSeeking=true;let done=0,tot=videos.length;if(!tot){isSeeking=false;return;}
-  videos.forEach(v=>{const vt=constrain(nt,0,v.duration());v.elt.onseeked=()=>{done++;v.elt.onseeked=null;if(done===tot)isSeeking=false;};v.time(vt);});
+  seekToT(currentT()+dir/curFps());
 }
 function toggleLooping(){
   isLooping=!isLooping;const btn=select('#loop-btn');
   if(isLooping){btn.addClass('active');if(!isPlaying&&masterVideo)togglePlayPause();}else btn.removeClass('active');
 }
 function doSeek(){
-  if(!masterVideo)return;const d=masterVideo.duration();if(isNaN(d))return;
-  isSeeking=true;const t=(document.getElementById('seek-slider').value/1000)*d;
-  videos.forEach(v=>v.pause());let done=0,total=videos.length;
-  const onDone=()=>{
-    isSeeking=false;if(isPlaying)videos.forEach(v=>{if(v.time()<v.duration())v.play()});
-    if(masterVideo){const ct=masterVideo.time(),d2=masterVideo.duration();if(!isNaN(d2)&&d2){const fps=parseFloat(frameRateInput.value())||24;document.getElementById('seek-slider').value=(ct/d2)*1000;document.getElementById('timecode').textContent=fmtTime(ct)+' / '+fmtTime(d2);document.getElementById('frame-counter').textContent=Math.round(ct*fps)+' / '+Math.round(d2*fps);}}
-  };
-  if(!total){onDone();return;}
-  videos.forEach(v=>{const nt=min(t,v.duration());v.elt.onseeked=()=>{done++;v.elt.onseeked=null;if(done===total)onDone();};v.time(nt);});
+  if(!masterVideo)return;const D=timelineLen();if(isNaN(D))return;
+  seekToT((document.getElementById('seek-slider').value/1000)*D);
 }
 function onSpeedChange(){playbackRate=SPEEDS[parseInt(document.getElementById('speed-slider').value)];document.getElementById('speed-disp').textContent=playbackRate.toFixed(2)+'x';videos.forEach(v=>v.speed(playbackRate));}
 
 // === MUTE ===
 function toggleGlobalMute(){globalMuted=!globalMuted;videos.forEach(v=>v.volume(globalMuted?0:1));mediaElements.forEach(m=>{if(m.type==='video')m.muted=globalMuted;});updateMuteBtn();}
 function checkSoundDotClick(){
-  const bs=22,pad=4;
-  for(let i=0;i<gridLayout.length;i++){const med=mediaElements[i];if(!med||med.type!=='video')continue;const pos=gridLayout[i];if(!pos)continue;const bx=pos.x+pos.w-bs-pad,by=pos.y+pos.h-bs-pad;if(mouseX>=bx&&mouseX<=bx+bs&&mouseY>=by&&mouseY<=by+bs){med.muted=!med.muted;med.elt.volume(med.muted?0:1);return true;}}
+  for(let i=0;i<gridLayout.length;i++){
+    const med=mediaElements[i];if(!med||med.type!=='video')continue;const pos=gridLayout[i];if(!pos)continue;
+    const r=soundBtnRect(pos);
+    if(Math.hypot(mouseX-(r.x+r.s/2),mouseY-(r.y+r.s/2))<=r.s/2+2){med.muted=!med.muted;med.elt.volume(med.muted?0:1);return true;}
+  }
   return false;
 }
 
-// === SPLIT ===
-function toggleSplit(){
-  if(mediaElements.length!==2)return;
-  splitActive=!splitActive;
-  if(splitActive){
-    if(diffActive)setDiff(false);
-    if(tileActive)setTile(false);
-    if(annotActive)toggleAnnot();
+// === GENERATION INFO (PNG metadata from Automatic1111 / Forge / ComfyUI) ===
+// Read tEXt / iTXt / zTXt chunks of a PNG file
+async function readPngText(url){
+  const buf=new Uint8Array(await (await fetch(url)).arrayBuffer());
+  const sig=[137,80,78,71,13,10,26,10];if(buf.length<8||sig.some((b,i)=>buf[i]!==b))return null;
+  const dv=new DataView(buf.buffer),latin=new TextDecoder('latin1'),utf8=new TextDecoder('utf-8');
+  const inflate=async bytes=>{
+    if(typeof DecompressionStream!=='function')return'';
+    const ds=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+    return utf8.decode(await new Response(ds).arrayBuffer());
+  };
+  const out={};
+  for(let p=8;p+12<=buf.length;){
+    const len=dv.getUint32(p),type=latin.decode(buf.subarray(p+4,p+8)),d=buf.subarray(p+8,p+8+len);
+    if(type==='IEND')break;
+    const z=d.indexOf(0);
+    if(z>0){
+      const key=latin.decode(d.subarray(0,z));
+      try{
+        if(type==='tEXt')out[key]=utf8.decode(d.subarray(z+1)); // most tools write UTF-8 here despite the spec
+        else if(type==='zTXt')out[key]=await inflate(d.subarray(z+2));
+        else if(type==='iTXt'){
+          const comp=d[z+1];let q=z+3;q=d.indexOf(0,q)+1;q=d.indexOf(0,q)+1; // skip language tag and translated keyword
+          out[key]=comp?await inflate(d.subarray(q)):utf8.decode(d.subarray(q));
+        }
+      }catch(e){}
+    }
+    p+=12+len;
   }
-  document.body.classList.toggle('split-active',splitActive);
-  document.getElementById('split-btn').classList.toggle('active',splitActive);
-  const sb=document.getElementById('split-btn');
-  sb.style.background=splitActive?'var(--green)':'';
-  sb.style.color=splitActive?'#000':'';
-  sb.style.borderColor=splitActive?'transparent':'';
-  _updateModeButtons();
+  return out;
+}
+// "Steps: 20, Sampler: Euler a, CFG scale: 7, Seed: 1, Lora hashes: "a: 1, b: 2"" → pairs
+function parseA1111(text){
+  const r={},lines=text.trim().split('\n');
+  let li=lines.length-1;while(li>=0&&!/(^|,\s*)Steps:\s*\d/.test(lines[li]))li--;
+  const head=li>=0?lines.slice(0,li).join('\n'):text,last=li>=0?lines[li]:'';
+  const ni=head.indexOf('Negative prompt:');
+  r.Prompt=(ni>=0?head.slice(0,ni):head).trim();
+  if(ni>=0)r['Negative prompt']=head.slice(ni+16).trim();
+  const re=/\s*([^:,]+?):\s*("(?:[^"\\]|\\.)*"|[^,]*)(?:,|$)/g;let m;
+  const rename={'CFG scale':'CFG','Schedule type':'Scheduler','Denoising strength':'Denoise','Distilled CFG Scale':'Guidance'};
+  while((m=re.exec(last))&&m[0]){const k=m[1].trim(),v=m[2].trim().replace(/^"|"$/g,'');if(k)r[rename[k]||k]=v;}
+  return r;
+}
+// Pull the useful values out of a ComfyUI API prompt graph
+function parseComfy(json){
+  let g;try{g=JSON.parse(json);}catch(e){return null;}
+  if(!g||typeof g!=='object')return null;
+  const node=id=>g[String(id)];
+  const isLink=v=>Array.isArray(v)&&v.length===2&&node(v[0]);
+  const val=(v,depth=0)=>{
+    if(!isLink(v)||depth>8)return v;
+    const n=node(v[0]),i=n.inputs||{};
+    for(const k of['value','seed','noise_seed','int','float','number','string','text'])if(k in i)return val(i[k],depth+1);
+    return undefined;
+  };
+  const text=(v,depth=0)=>{ // follow conditioning links back to prompt text
+    if(typeof v==='string')return v;
+    if(!isLink(v)||depth>10)return'';
+    const n=node(v[0]),i=n.inputs||{};
+    for(const k of['text','text_g','prompt','string','value'])if(k in i){const t=text(i[k],depth+1);if(t)return t;}
+    const parts=[];for(const k in i)if(isLink(i[k])){const t=text(i[k],depth+1);if(t&&!parts.includes(t))parts.push(t);}
+    return parts.join('\n');
+  };
+  const r={},nodes=Object.values(g).filter(n=>n&&n.class_type);
+  const sampler=nodes.find(n=>/KSampler|SamplerCustom/i.test(n.class_type));
+  if(sampler){
+    const i=sampler.inputs||{};
+    if(i.positive)r.Prompt=text(i.positive);
+    if(i.negative)r['Negative prompt']=text(i.negative);
+    const seed=val(i.seed!==undefined?i.seed:i.noise_seed);if(seed!==undefined)r.Seed=seed;
+    for(const[k,n]of[['steps','Steps'],['cfg','CFG'],['sampler_name','Sampler'],['scheduler','Scheduler'],['denoise','Denoise']]){const v=val(i[k]);if(v!==undefined&&!isLink(v))r[n]=v;}
+  }
+  // values that live in other nodes (Flux / custom sampler pipelines)
+  for(const n of nodes){
+    const i=n.inputs||{};
+    if(r.Seed===undefined&&i.noise_seed!==undefined&&!isLink(i.noise_seed))r.Seed=i.noise_seed;
+    if(r.Steps===undefined&&i.steps!==undefined&&!isLink(i.steps))r.Steps=i.steps;
+    if(r.Sampler===undefined&&typeof i.sampler_name==='string')r.Sampler=i.sampler_name;
+    if(r.Scheduler===undefined&&typeof i.scheduler==='string')r.Scheduler=i.scheduler;
+    if(i.guidance!==undefined&&!isLink(i.guidance))r.Guidance=i.guidance;
+    if(!r.Prompt&&/CLIPTextEncode/i.test(n.class_type)&&typeof i.text==='string')r.Prompt=i.text;
+  }
+  const models=nodes.map(n=>(n.inputs||{}).ckpt_name||(n.inputs||{}).unet_name).filter(x=>typeof x==='string');
+  if(models.length)r.Model=[...new Set(models)].join(', ');
+  const loras=nodes.filter(n=>typeof (n.inputs||{}).lora_name==='string').map(n=>n.inputs.lora_name+(n.inputs.strength_model!==undefined&&!isLink(n.inputs.strength_model)?' ('+n.inputs.strength_model+')':''));
+  if(loras.length)r.LoRA=loras.join(', ');
+  const lat=nodes.find(n=>/EmptyLatent|EmptySD3Latent|EmptyHunyuanLatent/i.test(n.class_type));
+  if(lat){const w=val(lat.inputs.width),h=val(lat.inputs.height);if(w&&h&&!isLink(w)&&!isLink(h))r.Size=w+'x'+h;}
+  return Object.keys(r).length?r:null;
+}
+// Parse generation parameters for one media item (cached on the item)
+function loadMeta(med){
+  if(med.metaPromise)return med.metaPromise;
+  const isPng=/png/i.test(med.mime||'')||/\.png$/i.test(med.name||'');
+  med.metaPromise=(isPng?readPngText(med.url):Promise.resolve(null)).then(t=>{
+    if(!t)return null;
+    let r=null;
+    if(t.parameters){r=parseA1111(t.parameters);r.Source='A1111 / Forge';}
+    else if(t.prompt){r=parseComfy(t.prompt);if(r)r.Source='ComfyUI';}
+    if(!r&&t.workflow)r={Source:'ComfyUI (workflow only)'};
+    if(!r){const keys=Object.keys(t);if(keys.length){r={Source:'PNG text'};keys.forEach(k=>r[k]=t[k].length>2000?t[k].slice(0,2000)+'…':t[k]);}}
+    return r;
+  }).catch(()=>null);
+  return med.metaPromise;
+}
+const META_ORDER=['Source','Model','LoRA','Prompt','Negative prompt','Seed','Steps','CFG','Guidance','Sampler','Scheduler','Denoise','Size'];
+let metaData=[];
+async function openMeta(){
+  if(!mediaElements.length)return;
+  document.getElementById('meta-modal').classList.add('open');
+  document.getElementById('meta-table').innerHTML='<tr><td>…</td></tr>';
+  const list=mediaElements.slice();
+  metaData=await Promise.all(list.map(async m=>({m,d:await loadMeta(m)})));
+  renderMeta();
+}
+function closeMeta(){document.getElementById('meta-modal').classList.remove('open');}
+function renderMeta(){
+  const tbl=document.getElementById('meta-table'),onlyDiff=document.getElementById('meta-only-diff').checked;
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const withData=metaData.filter(x=>x.d);
+  if(!withData.length){tbl.innerHTML='<tr><td>'+esc(LC.meta_none)+'</td></tr>';return;}
+  const keys=META_ORDER.filter(k=>withData.some(x=>x.d[k]!==undefined));
+  withData.forEach(x=>Object.keys(x.d).forEach(k=>{if(!keys.includes(k))keys.push(k);}));
+  let h='<tr><th></th>'+metaData.map(x=>'<th>'+esc(x.m.name)+'</th>').join('')+'</tr>';
+  for(const k of keys){
+    const vals=metaData.map(x=>x.d&&x.d[k]!==undefined?String(x.d[k]):'');
+    const differs=withData.length>1&&new Set(withData.map(x=>x.d[k]===undefined?'':String(x.d[k]))).size>1;
+    if(onlyDiff&&!differs)continue;
+    h+='<tr class="'+(differs?'diff':'')+'"><td class="k">'+esc(k)+'</td>'+vals.map(v=>'<td class="v">'+(v?esc(v):'—')+'</td>').join('')+'</tr>';
+  }
+  tbl.innerHTML=h;
+  tbl.querySelectorAll('td.v').forEach(td=>td.addEventListener('click',()=>{
+    if(td.textContent==='—')return;
+    navigator.clipboard&&navigator.clipboard.writeText(td.textContent).then(()=>toast(LC.copied),()=>{});
+  }));
+}
+
+// === RECORD VIDEO (what is on the canvas, incl. drawings) ===
+let recorder=null,recCanvas=null,recStart=0,recTimer=null;
+function pickRecMime(){
+  if(typeof MediaRecorder==='undefined')return null;
+  return['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||null;
+}
+function toggleRecording(){
+  if(recorder){recorder.stop();return;}
+  const src=document.getElementById('p5-canvas'),mime=pickRecMime();
+  if(!src||!mime){toast(LC.rec_unsupported);return;}
+  recCanvas=document.createElement('canvas');recCanvas.width=src.width&~1;recCanvas.height=src.height&~1; // even size for H.264
+  const chunks=[];
+  try{recorder=new MediaRecorder(recCanvas.captureStream(30),{mimeType:mime,videoBitsPerSecond:12e6});}
+  catch(e){recorder=null;toast(LC.rec_unsupported);return;}
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  recorder.onstop=()=>{
+    const ext=mime.startsWith('video/mp4')?'mp4':'webm',blob=new Blob(chunks,{type:mime.split(';')[0]});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='msv-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.'+ext;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+    recorder=null;recCanvas=null;clearInterval(recTimer);
+    document.body.classList.remove('recording');document.getElementById('rec-btn').classList.remove('recording');
+    _updateModeButtons();toast(LC.rec_saved);
+  };
+  recorder.start(500);recStart=performance.now();
+  document.body.classList.add('recording');document.getElementById('rec-btn').classList.add('recording');
+  const badge=document.getElementById('rec-badge');
+  recTimer=setInterval(()=>{const s=Math.floor((performance.now()-recStart)/1000);badge.textContent='● REC '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},250);
+  badge.textContent='● REC 00:00';
+}
+// Called at the end of draw(): copy the frame (and drawings) into the recording canvas
+function captureRecFrame(){
+  if(!recorder||!recCanvas)return;
+  const c=recCanvas.getContext('2d'),src=document.getElementById('p5-canvas');
+  c.fillStyle=getComputedStyle(document.body).getPropertyValue('--canvas-bg').trim()||'#000';
+  c.fillRect(0,0,recCanvas.width,recCanvas.height);
+  c.drawImage(src,0,0,recCanvas.width,recCanvas.height);
+  if(annotActive)c.drawImage(document.getElementById('annot-canvas'),0,0,recCanvas.width,recCanvas.height);
+}
+
+// === PASTE (Ctrl+V) ===
+function handlePaste(e){
+  const ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'&&ae.type!=='range'||ae.tagName==='TEXTAREA'))return;
+  const files=[...(e.clipboardData?e.clipboardData.files:[])].filter(f=>/^(image|video)\//.test(f.type));
+  if(!files.length)return;
+  e.preventDefault();
+  files.forEach((f,i)=>{
+    const ext=(f.type.split('/')[1]||'png').replace('jpeg','jpg');
+    const name=f.name&&!/^image\.\w+$/i.test(f.name)?f.name:'pasted-'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+(i?'-'+i:'')+'.'+ext;
+    handleFile({type:f.type,data:URL.createObjectURL(f),name,size:f.size,mime:f.type});
+  });
+}
+
+// === TOUCH: pinch to zoom ===
+function initPinchZoom(){
+  const wrap=document.getElementById('canvas-wrap'),pts=new Map();let start=null;
+  wrap.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;pts.set(e.pointerId,e);if(pts.size===2){const[a,b]=[...pts.values()];start={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:zoomLevel};}});
+  wrap.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e);
+    if(pts.size!==2||!start||!start.d)return;
+    const[a,b]=[...pts.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    const r=document.getElementById('p5-canvas').getBoundingClientRect();
+    zoomAt(((a.clientX+b.clientX)/2-r.left)*width/r.width,((a.clientY+b.clientY)/2-r.top)*height/r.height,start.z*d/start.d);
+  });
+  const end=e=>{pts.delete(e.pointerId);if(pts.size<2)start=null;};
+  wrap.addEventListener('pointerup',end);wrap.addEventListener('pointercancel',end);
 }
 
 // === ZOOM/PAN ===
@@ -1098,19 +1424,16 @@ function clampPan(){
   const limit=(1-1/zoomLevel)/2;
   panX=constrain(panX,-limit,limit);panY=constrain(panY,-limit,limit);
 }
-// Zoom towards the cursor inside the grid cell (or split half) under it
-function handleWheel(e){
-  const r=document.getElementById('p5-canvas').getBoundingClientRect();
-  const mx=e.clientX!==undefined?(e.clientX-r.left)*width/r.width:mouseX;
-  const my=e.clientY!==undefined?(e.clientY-r.top)*height/r.height:mouseY;
+// Zoom towards a canvas point, keeping it fixed inside the grid cell (or split half) under it
+function zoomAt(mx,my,newZoom){
   if(mx<0||mx>width||my<0||my>height||!mediaElements.length)return;
-  const old=zoomLevel;
-  zoomLevel=constrain(old+(e.deltaY<0?0.1*old:-0.1*old),1,10);
+  const old=zoomLevel;zoomLevel=constrain(newZoom,1,10);
   let pos;
   if(splitActive){
-    const med=mediaElements[mx<splitPos*width?0:1],el=med&&med.elt;
-    const mw=el&&(el.width||(el.elt&&el.elt.naturalWidth)),mh=el&&(el.height||(el.elt&&el.elt.naturalHeight));
+    const med=pairAB()[mx<splitPos*width?0:1];const[mw,mh]=med?mediaDims(med):[0,0];
     if(mw&&mh){const dw=height*mw/mh;pos={x:(width-dw)/2,y:0,w:dw,h:height};}
+  }else if(viewMode){
+    const[mw,mh]=mediaDims(mediaElements[0]);if(mw&&mh)pos=fitRect(mw/mh,0,0,width,height);
   }else{
     pos=gridLayout.find(p=>p&&mx>=p.x&&mx<=p.x+p.w&&my>=p.y&&my<=p.y+p.h);
   }
@@ -1119,7 +1442,14 @@ function handleWheel(e){
     panX+=(u-0.5)*(1/old-1/zoomLevel);
     panY+=(v-0.5)*(1/old-1/zoomLevel);
   }
-  clampPan();return false;
+  clampPan();
+}
+function handleWheel(e){
+  const r=document.getElementById('p5-canvas').getBoundingClientRect();
+  const mx=e.clientX!==undefined?(e.clientX-r.left)*width/r.width:mouseX;
+  const my=e.clientY!==undefined?(e.clientY-r.top)*height/r.height:mouseY;
+  zoomAt(mx,my,zoomLevel*(e.deltaY<0?1.1:1/1.1));
+  return false;
 }
 
 // === LAYOUT ===
@@ -1133,8 +1463,8 @@ function mousePressed(){
   if(mouseButton===CENTER&&mouseX>0&&mouseX<width&&mouseY>0&&mouseY<height){if(focusedMedia){focusedMedia=null;return;}if(hoveredIdx!==-1)focusedMedia=mediaElements[hoveredIdx];return;}
   if(mouseButton!==LEFT||isDragging)return;
   if(focusedMedia){focusedMedia=null;return;}
-  if(!splitActive&&!diffActive&&!tileActive&&checkSoundDotClick())return;
-  if(hoveredIdx!==-1&&!splitActive&&!diffActive&&!tileActive){
+  if(!viewMode&&checkSoundDotClick())return;
+  if(hoveredIdx!==-1&&!viewMode){
     const pos=gridLayout[hoveredIdx],xs=22;
     if(mouseX>pos.x+pos.w-xs&&mouseX<pos.x+pos.w&&mouseY>pos.y&&mouseY<pos.y+xs){
       const rem=mediaElements.splice(hoveredIdx,1)[0];if(focusedMedia===rem)focusedMedia=null;
@@ -1162,20 +1492,32 @@ function handleKey(e){
   if(ae.tagName==='INPUT'&&ae.type==='range')ae.blur();
   const helpOpen=document.getElementById('help-modal').classList.contains('open');
   if(helpOpen){if(e.code==='Escape'||e.code==='KeyH')closeHelp();return;}
+  if(document.getElementById('meta-modal').classList.contains('open')){if(e.code==='Escape'||e.code==='KeyI')closeMeta();return;}
   if(e.code==='Escape'){if(annotActive){toggleAnnot();return;}if(loupeActive){toggleLoupe();return;}if(focusedMedia){focusedMedia=null;return;}return;}
   switch(e.code){
     case'Space':e.preventDefault();togglePlayPause();break;
-    case'ArrowLeft':e.preventDefault();stepFrame(-1);break;
-    case'ArrowRight':e.preventDefault();stepFrame(1);break;
+    case'ArrowLeft':case'Comma':e.preventDefault();stepFrame(-1);break;
+    case'ArrowRight':case'Period':e.preventDefault();stepFrame(1);break;
+    case'Home':e.preventDefault();seekToT(abA!==null?abA:0);break;
+    case'End':e.preventDefault();seekToT(abB!==null?abB:timelineLen());break;
     case'KeyF':case'F11':e.preventDefault();toggleFullscreen();break;
     case'KeyP':togglePanel();break;case'KeyH':openHelp();break;
     case'KeyO':document.getElementById('file-input').click();break;
-    case'KeyT':toggleTheme();break;case'KeyD':toggleDiff();break;
-    case'KeyQ':if(mediaElements.length>=2){if(!tileActive){setTile(true);togglePopup('tile-menu');}else toggleTile();}break;case'KeyA':if(mediaElements.length)toggleAnnot();break;
+    case'KeyT':toggleTheme();break;
+    case'KeyD':toggleMode('diff');break;
+    case'KeyQ':toggleMode('tile','tile-menu');break;
+    case'KeyB':toggleMode('blend','blend-menu');break;
+    case'KeyX':if(!e.repeat)abSwap=true;break;
+    case'KeyA':if(mediaElements.length)toggleAnnot();break;
     case'KeyS':exportView();break;
+    case'KeyI':if(mediaElements.length)openMeta();break;
+    case'KeyR':if(mediaElements.length||recorder)toggleRecording();break;
+    case'BracketLeft':setLoopPoint('a');break;case'BracketRight':setLoopPoint('b');break;case'Backslash':clearLoopPoints();break;
+    case'Minus':adjustTrim(e.shiftKey?-10:-1);break;case'Equal':adjustTrim(e.shiftKey?10:1);break;
+    case'Backspace':e.preventDefault();adjustTrim(0,true);break;
     case'Digit1':setRows(1);break;case'Digit2':setRows(2);break;case'Digit3':setRows(3);break;case'Digit4':setRows(4);break;
     case'Digit5':clearAll();break;case'Digit6':toggleLooping();break;case'Digit7':togglePopup('speed-menu');break;
-    case'Digit8':if(mediaElements.length)toggleLoupe();break;case'Digit9':toggleSplit();break;case'Digit0':toggleGlobalMute();break;
+    case'Digit8':if(mediaElements.length)toggleLoupe();break;case'Digit9':toggleMode('split');break;case'Digit0':toggleGlobalMute();break;
   }
 }
 function keyPressed(){return true;}
