@@ -2,7 +2,7 @@
 
 **Compare AI images & videos with perfectly synchronized zoom and playback.**
 
-A single HTML file. No installation, no server, no dependencies. Open it in a browser and start comparing.
+A single HTML file plus the bundled `p5.min.js`. No installation, no server, no build step. Open it in a browser and start comparing.
 
 Based on [MediaSyncer by WhatDreamsCost](https://github.com/WhatDreamsCost/MediaSyncer), GPL-3.0.
 
@@ -15,11 +15,18 @@ Drop multiple images or videos into the window. Everything stays in sync — pla
 - Synchronized playback and frame-stepping across all loaded videos
 - Synchronized zoom and pan — zoom in on one detail, all files follow
 - Split View for two-file comparison with a draggable divider
-- Grid layout from 1 to 4 rows, supports 2–16+ files simultaneously
-- Playback speed control (0.1× to 2×), looping, per-video mute
-- Offline-capable — works without internet if `p5.min.js` is placed alongside the HTML file
+- Difference mode — highlights pixel differences between two files
+- Tile comparison — 2×2 / 3×3 / 4×4 checkerboard of two files; hover a tile to peek at the other one
+- Loupe — circular magnifier (4×) for a single file
+- Annotation — draw over the view with a pencil (9 colors, adjustable size)
+- Save screen — export the current view (with drawings) as PNG
+- Focus mode — middle-click a file to expand it to the full canvas
+- Grid layout from 1 to 4 rows or automatic, up to 32 files at once; drag files to reorder
+- Playback speed control (0.1× to 2×), looping, global and per-video mute
+- Automatic FPS detection for the first loaded video
+- Offline-capable — `p5.min.js` is included in the repository
 - Dark and light themes
-- UI language auto-detected from browser settings
+- UI language auto-detected from browser settings (9 languages)
 
 ---
 
@@ -27,14 +34,26 @@ https://github.com/user-attachments/assets/bcd13bc7-c193-42d2-a133-2462f99c12b8
 
 ## How to use
 
-**Online:** Download `MediaSyncView.html`, open it in any modern browser.
+**Try it online:** https://rogala.github.io/MediaSyncView/MediaSyncView.html
 
-**Offline:** Place `p5.min.js` (v1.9.4) in the same folder as `MediaSyncView.html`. The player will use it automatically and work without internet access.
-
-Download p5.min.js from the official CDN:
+**Local / offline:** Download `MediaSyncView.html` and `p5.min.js` (v1.9.4, included in this repository) into the same folder and open the HTML file in any modern browser. If `p5.min.js` is missing, the page loads it from the official CDN automatically (internet required):
 ```
 https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js
 ```
+
+The UI fonts are loaded from Google Fonts. Without internet the page still works, using fallback system fonts.
+
+**Loading files:** drag & drop files onto the canvas, click the empty canvas, press `O`, or use the Open button.
+
+### Mouse
+| Action | Result |
+|--------|--------|
+| Scroll | Zoom (synchronized) |
+| Drag a file | Reorder in the grid |
+| `x` in the top-right corner of a file | Remove that file |
+| Speaker icon in the bottom-right corner of a video | Mute / unmute that video |
+| Middle click | Focus mode on / off |
+| Drag the green divider | Move the split in Split View |
 
 https://github.com/user-attachments/assets/b1ba0b5e-fc57-48ec-ac05-063f7ac86946
 
@@ -93,7 +112,9 @@ https://github.com/user-attachments/assets/3c3ec736-a75d-4366-97ba-30734cb4bfe8
 | `T` | Dark / light theme |
 | `H` | Help (press again to close) |
 | `Middle click` | Fullscreen focus on media |
-| `Esc` | Exit focus / close Help |
+| `Esc` | Exit annotation / loupe / focus, close Help |
+
+Shortcuts are ignored while Ctrl, Alt or Cmd is held, so browser shortcuts (Ctrl+F, Ctrl+S, …) keep working.
 
 ---
 
@@ -122,8 +143,9 @@ To add a new language: copy any block in the `I18N` object inside the HTML file,
 `p5.min.js` is the graphics engine that powers MediaSyncView. It handles canvas rendering, synchronized drawing, zoom, and pan.
 
 - Developer: [Processing Foundation](https://p5js.org) (non-profit, USA)
-- License: LGPL 2.1
-- Size: ~800–1000 KB
+- Version: 1.9.4 (unmodified)
+- License: [LGPL 2.1](https://github.com/processing/p5.js/blob/main/license.txt) — p5.js is distributed under its own license, separate from MediaSyncView's GPL-3.0
+- Size: ~1 MB
 - The library runs entirely in the browser — no data collection, no network access after load
 
 MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it loads from the official CDN automatically.
@@ -131,6 +153,25 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 ---
 
 ### Key Updates:
+
+**Fixes (after v2.0)**
+* Drag & drop of files onto the canvas works again (it was lost in v2.0).
+* Keyboard shortcuts no longer hijack browser shortcuts such as Ctrl+F / Ctrl+S / Ctrl+A.
+* Stepping or seeking to the last frame while paused no longer jumps back to the start.
+* One wheel tick now zooms one step (was applied twice).
+* Loupe now shows the correct area when zoomed in.
+* Saved PNG keeps drawings aligned on high-DPI / scaled displays.
+* Shortcuts keep working after using the speed or seek slider.
+* Translations proofread: restored accents (de/fr/es/it/pt), fixed Spanish text in Portuguese, localized remaining strings.
+* License file corrected to GPL-3.0 to match the upstream MediaSyncer project.
+
+**12.04.2026 — v2.0**
+* **Difference mode (D):** pixel-difference view of two files.
+* **Tile comparison (Q):** 2×2 / 3×3 / 4×4 checkerboard of two files with hover preview of the opposite file.
+* **Annotation (A):** pencil drawing over the view with color and size options.
+* **Save screen (S):** export the current view as PNG, including drawings.
+* **Loupe (8):** circular magnifier for a single file.
+* Help is shown automatically on the first visit.
 
 **08.04.2026**
 * **Media Focus Mode:** Added the ability to expand media to full canvas using the middle mouse button. Seamless exit via Escape or toggle click, with automatic focus reset upon media removal.
