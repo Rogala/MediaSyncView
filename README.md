@@ -154,6 +154,9 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 
 ### Key Updates:
 
+**03.12.2026 — v2.1.1**
+* Tile comparison is now a true checkerboard for 2×2 and 4×4 grids (was vertical stripes).
+
 **03.12.2026 — v2.1 (fixes)**
 * Drag & drop of files onto the canvas works again (it was lost in v2.0).
 * Keyboard shortcuts no longer hijack browser shortcuts such as Ctrl+F / Ctrl+S / Ctrl+A.

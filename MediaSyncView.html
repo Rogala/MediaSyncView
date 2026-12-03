@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- MediaSyncView v2.1 · https://github.com/Rogala/MediaSyncView -->
+<!-- MediaSyncView v2.1.1 · https://github.com/Rogala/MediaSyncView -->
 <!-- Based on MediaSyncer by WhatDreamsCost, GPL-3.0 · https://github.com/WhatDreamsCost/MediaSyncer -->
 <title>MediaSyncView</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -227,7 +227,7 @@ body.panel-hidden #fs-hint{opacity:1}
 </div>
 <script>
 // === APP IDENTITY ===
-const APP_NAME='MediaSyncView',APP_VERSION='v2.1',APP_FOOT='Based on MediaSyncer by WhatDreamsCost, GPL-3.0';
+const APP_NAME='MediaSyncView',APP_VERSION='v2.1.1',APP_FOOT='Based on MediaSyncer by WhatDreamsCost, GPL-3.0';
 
 // === I18N ===
 const I18N={
@@ -483,7 +483,7 @@ function drawTile(){
   for(let row=0;row<tileN;row++){
     for(let col=0;col<tileN;col++){
       const ti=row*tileN+col;
-      const isA=ti%2===0;
+      const isA=(row+col)%2===0; // checkerboard for any grid size (ti%2 gives stripes when tileN is even)
       const src=isA?src0:src1;
       const ox=isA?ox0:ox1,oy=isA?oy0:oy1;
       const fw=isA?fw0:fw1,fh=isA?fh0:fh1;
@@ -514,7 +514,7 @@ function drawTile(){
   }
   // Hint on hover
   if(tileHoverIdx!==-1){
-    const isA=tileHoverIdx%2===0;
+    const isA=(Math.floor(tileHoverIdx/tileN)+tileHoverIdx%tileN)%2===0;
     push();noStroke();fill(0,0,0,150);textSize(10);textAlign(CENTER,BOTTOM);
     const hint=(isA?'L':'R')+' → '+(isA?'R':'L');
     text(hint,ix+iw/2,iy+ih-4);
