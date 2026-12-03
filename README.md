@@ -2,7 +2,11 @@
 
 **Compare AI images & videos with perfectly synchronized zoom and playback.**
 
-A single HTML file plus the bundled `p5.min.js`. No installation, no server, no build step. Open it in a browser and start comparing.
+## ▶ [Open MediaSyncView online](https://rogala.github.io/MediaSyncView/MediaSyncView.html)
+
+Runs right in your browser, on a computer or a phone: nothing to download or install. Your files are not uploaded anywhere; they are opened locally in the browser.
+
+Prefer to work offline? The whole app is a single HTML file plus the bundled `p5.min.js`: no server, no build step (see [How to use](#how-to-use)).
 
 Based on [MediaSyncer by WhatDreamsCost](https://github.com/WhatDreamsCost/MediaSyncer), GPL-3.0.
 
@@ -43,7 +47,7 @@ https://github.com/user-attachments/assets/bcd13bc7-c193-42d2-a133-2462f99c12b8
 
 ## How to use
 
-**Try it online:** https://rogala.github.io/MediaSyncView/MediaSyncView.html
+**Online (fastest):** open https://rogala.github.io/MediaSyncView/MediaSyncView.html: it starts immediately, also on phones. Files stay on your device.
 
 **Local / offline:** Download `MediaSyncView.html` and `p5.min.js` (v2.4.0, included in this repository) into the same folder and open the HTML file in any modern browser. If `p5.min.js` is missing, the page loads it from the official CDN automatically (internet required):
 ```
