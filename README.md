@@ -63,8 +63,20 @@ The UI fonts are loaded from Google Fonts. Without internet the page still works
 | Speaker icon in the bottom-right corner of a video | Mute / unmute that video |
 | Middle click | Focus mode on / off |
 | Drag the green divider | Move the split in Split View |
-| Pinch (touch) | Zoom |
 | Click a value in Generation info | Copy it |
+
+### Phone / tablet
+The layout adapts to phones: the transport bar (seek, frame step, play, time) is on top, and all tools are in one row you scroll sideways; menus open as bottom sheets. On a phone with no video loaded, only the tools row is shown.
+
+| Gesture | Result |
+|--------|--------|
+| Tap the empty screen | Open files |
+| Double tap a file | Focus mode on / off |
+| Pinch | Zoom |
+| Two-finger drag | Move the zoomed picture |
+| Drag a file | Reorder in the grid |
+| Hold the **A ⇄ B** button | Swap A and B |
+| **A–B** button | Set loop points and trim the last touched video |
 
 https://github.com/user-attachments/assets/b1ba0b5e-fc57-48ec-ac05-063f7ac86946
 
@@ -174,6 +186,13 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 ---
 
 ### Key Updates:
+
+**03.12.2026 — v3.1**
+* **Phone layout:** the panel no longer disappears below the screen (the browser address bar was covering it). Transport on top, scrollable tool row with 42 px buttons, menus as bottom sheets, safe areas for notches.
+* **Gestures:** double tap for focus, two-finger pan, drag to reorder, tap the speaker / `x` on a file.
+* **New buttons:** A–B loop and trim menu (also on desktop), hold-to-swap A ⇄ B and Fullscreen on touch screens.
+* iPhone: videos play inline and the sound buttons work (`muted` instead of volume).
+* Help shows a touch gestures section on touch screens. On narrower desktop windows the panel wraps to a second row instead of scrolling.
 
 **03.12.2026 — v3.0.1**
 * Generation info and Record buttons now have their own colors (indigo / red).
