@@ -191,6 +191,9 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 
 ### Key Updates:
 
+**09.12.2026 — v4.0.3**
+* Fooocus: shows the prompts you typed (not the style-expanded ones) and no longer lists LoRAs twice. Tested on a real Fooocus v2.5.5 image.
+
 **09.12.2026 — v4.0.2**
 * Generation info now also reads **Fooocus** PNGs (its own JSON format and the A1111-style one).
 

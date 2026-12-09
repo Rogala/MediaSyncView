@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0d0f12">
-<!-- MediaSyncView v4.0.2 · https://github.com/Rogala/MediaSyncView -->
+<!-- MediaSyncView v4.0.3 · https://github.com/Rogala/MediaSyncView -->
 <!-- Based on MediaSyncer by WhatDreamsCost, GPL-3.0 · https://github.com/WhatDreamsCost/MediaSyncer -->
 <title>MediaSyncView</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -359,7 +359,7 @@ body.recording #rec-badge{display:block}
 </div>
 <script>
 // === APP IDENTITY ===
-const APP_NAME='MediaSyncView',APP_VERSION='v4.0.2',APP_FOOT='Based on MediaSyncer by WhatDreamsCost, GPL-3.0';
+const APP_NAME='MediaSyncView',APP_VERSION='v4.0.3',APP_FOOT='Based on MediaSyncer by WhatDreamsCost, GPL-3.0';
 
 // === I18N ===
 const I18N={
@@ -1362,6 +1362,8 @@ function parseFooocus(json){
   if(!o||typeof o!=='object'||Array.isArray(o))return null;
   const get=(...ks)=>{for(const k of ks)if(o[k]!==undefined&&o[k]!==null&&o[k]!==''){const v=o[k];delete o[k];return v;}};
   const r={Source:'Fooocus'};
+  // what the user typed; the style-expanded full_* prompts are used only when the plain ones were not saved at all
+  const hasP='prompt'in o||'Prompt'in o,hasN='negative_prompt'in o||'Negative Prompt'in o;
   const map=[['Model','base_model','Base Model'],['Prompt','prompt','Prompt'],['Negative prompt','negative_prompt','Negative Prompt'],
     ['Seed','seed','Seed'],['Steps','steps','Steps'],['CFG','guidance_scale','Guidance Scale'],['Sampler','sampler','Sampler'],['Scheduler','scheduler','Scheduler']];
   for(const[n,...ks]of map){const v=get(...ks);if(v!==undefined)r[n]=v;}
@@ -1373,10 +1375,11 @@ function parseFooocus(json){
   if(Array.isArray(loras)&&loras.length)r.LoRA=loras.map(l=>Array.isArray(l)?l[0]+(l.length>1?' ('+l[1]+')':''):String(l)).join(', ');
   // the full prompts repeat Prompt + style text; keep them only if no plain prompt was saved
   const fp=get('full_prompt'),fn=get('full_negative_prompt');
-  if(!r.Prompt&&fp)r.Prompt=Array.isArray(fp)?fp.join('\n'):fp;
-  if(!r['Negative prompt']&&fn)r['Negative prompt']=Array.isArray(fn)?fn.join('\n'):fn;
+  if(!hasP&&fp)r.Prompt=Array.isArray(fp)?fp.join('\n'):fp;
+  if(!hasN&&fn)r['Negative prompt']=Array.isArray(fn)?fn.join('\n'):fn;
   const nice=k=>k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
   delete o.metadata_scheme;
+  Object.keys(o).filter(k=>/^lora_combined_/.test(k)).forEach(k=>delete o[k]); // same LoRAs again as text
   for(const k of Object.keys(o)){const v=o[k];if(v===''||v===null)continue;r[nice(k)]=typeof v==='object'?JSON.stringify(v):v;}
   return r;
 }
