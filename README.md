@@ -29,7 +29,7 @@ Drop multiple images or videos into the window. Everything stays in sync — pla
 - Focus mode — middle-click a file to expand it to the full canvas
 - Grid layout from 1 to 4 rows or automatic, up to 32 files at once; drag files to reorder
 - Playback speed control (0.1× to 2×), looping, global and per-video mute
-- Generation info — reads prompt, seed, steps, CFG, sampler, model, LoRA… from PNG files made in Automatic1111 / Forge / ComfyUI and highlights what differs between files
+- Generation info — reads prompt, seed, steps, CFG, sampler, model, LoRA… from PNG files made in Automatic1111 / Forge / ComfyUI / Fooocus and highlights what differs between files
 - Per-video trim — shift a clip by frames to line up videos that start at different moments
 - A–B loop — repeat any part of the timeline
 - Record the comparison (including drawings) to MP4 / WebM
@@ -191,6 +191,9 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 
 ### Key Updates:
 
+**09.12.2026 — v4.0.2**
+* Generation info now also reads **Fooocus** PNGs (its own JSON format and the A1111-style one).
+
 **03.12.2026 — v4.0.1**
 * **Fixed:** tapping the empty screen on a phone did not open the file picker. The hidden drawing layer was lying over the picture and catching all taps (gestures on files did not work either); it now appears only while drawing.
 * Phone tool row keeps the same button order as on desktop.
@@ -209,7 +212,7 @@ MediaSyncView first looks for `p5.min.js` in the same folder. If not found, it l
 * Generation info and Record buttons now have their own colors (indigo / red).
 
 **03.12.2026 — v3.0**
-* **Generation info (I):** prompt, negative prompt, seed, steps, CFG, sampler, scheduler, model, LoRA, size from Automatic1111 / Forge / ComfyUI PNGs, side by side, with differences highlighted; click to copy.
+* **Generation info (I):** prompt, negative prompt, seed, steps, CFG, sampler, scheduler, model, LoRA, size from Automatic1111 / Forge / ComfyUI / Fooocus PNGs, side by side, with differences highlighted; click to copy.
 * **Difference mode:** amplify ×1–×20 and heatmap.
 * **Overlay mode (B):** blend two files with adjustable opacity. **Hold X** to swap A and B in any view.
 * **Per-video trim (− / =)** to align clips, and **A–B loop ([ / ])**; videos stay in sync during playback.
